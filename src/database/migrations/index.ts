@@ -1,0 +1,89 @@
+import type { Transaction } from 'dexie'
+
+/**
+ * Histórico de versões do banco local.
+ *
+ * Regras:
+ * - Nunca edite uma versão já publicada. Para mudar algo, acrescente uma nova
+ *   versão no fim da lista, repetindo só as tabelas que mudaram.
+ * - Remover uma tabela exige `null` explícito e um backup antes. Não remova
+ *   dados automaticamente.
+ * - `upgrade` roda uma única vez, na primeira abertura após a atualização.
+ *
+ * Sintaxe dos índices (Dexie): o primeiro campo é a chave primária,
+ * `&` = único, `*` = índice de lista, `[a+b]` = índice composto.
+ * Só campos usados em buscas e ordenação precisam ser indexados.
+ */
+export interface Migration {
+  version: number
+  description: string
+  stores: Record<string, string | null>
+  upgrade?: (tx: Transaction) => Promise<void> | void
+}
+
+const base = 'id, createdAt, updatedAt'
+
+export const migrations: Migration[] = [
+  {
+    version: 1,
+    description: 'Estrutura inicial de todos os módulos',
+    stores: {
+      // Academia
+      institutions: `${base}, name`,
+      courses: `${base}, institutionId, status`,
+      subjects: `${base}, courseId, name`,
+      academicTasks: `${base}, subjectId, kind, dueDate, done`,
+      studyPlans: `${base}, scope, periodStart`,
+      studySessions: `${base}, subjectId, date`,
+      exams: `${base}, examDate`,
+
+      // Discovery
+      discoveryTopics: `${base}, &libraryKey, origin, category, favorite`,
+      discoverySessions: `${base}, topicId, weekKey, status`,
+      discoveryNotes: `${base}, topicId, sessionId`,
+
+      // Laboratório
+      creativeExercises: `${base}, &libraryKey, origin, category, difficulty, skill, estimatedMinutes`,
+      exerciseAttempts: `${base}, exerciseId, status`,
+
+      // Diário Visual
+      visualEntries: `${base}, date, category, *tags`,
+      mediaAssets: `${base}, kind, [ownerType+ownerId]`,
+
+      // Repertório
+      references: `${base}, category, favorite, *tags`,
+      collections: `${base}, name`,
+      tags: `${base}, &name`,
+
+      // Portfólio
+      portfolioProjects: `${base}, nature, status, order, featured`,
+      projectSections: `${base}, projectId, [projectId+key]`,
+
+      // Carreira
+      careerProfile: base,
+      experiences: `${base}, startDate`,
+      skills: `${base}, category, name`,
+      certifications: `${base}, kind, date`,
+      languages: `${base}, name`,
+
+      // Evolução
+      goals: `${base}, achievedAt`,
+      reflections: `${base}, date`,
+      timelineEvents: `${base}, at, type, [entityType+entityId]`,
+
+      // Sistema
+      relations: `${base}, [fromType+fromId], [toType+toId]`,
+      settings: 'key',
+      databaseMetadata: 'key',
+    },
+  },
+  {
+    version: 2,
+    description: 'Versões de currículo (Carreira)',
+    stores: {
+      resumes: `${base}, objective`,
+    },
+  },
+]
+
+export const CURRENT_SCHEMA_VERSION = migrations[migrations.length - 1]!.version
