@@ -83,9 +83,17 @@ export interface StudySession extends BaseRecord {
   /** Assunto do Mapa de Estudos estudado nesta sessão. */
   studyTopicId?: Id
   taskId?: Id
+  /** Dia da sessão (o do início, quando veio do cronômetro). */
   date: IsoDay
   minutes: number
   notes?: string
+  /** Início e fim reais, quando a sessão veio do cronômetro. Sessões antigas e manuais não têm. */
+  startedAt?: IsoDate
+  endedAt?: IsoDate
+  /** Tempo efetivo em segundos, sem as pausas. */
+  activeSeconds?: number
+  pauses?: { start: IsoDate; end: IsoDate }[]
+  origin?: 'cronometro' | 'manual'
 }
 
 /** Processos seletivos: vestibulares, ENEM etc. */
