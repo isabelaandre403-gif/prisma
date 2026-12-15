@@ -100,6 +100,16 @@ Cada `git push` para a branch `main` publica a nova versão. No celular, o PRISM
 
 `npm run preview:rede` mostra o app pela rede Wi-Fi em `http://IP-DO-COMPUTADOR:4173`. Serve para olhar a interface, mas sem HTTPS o Chrome não instala nem ativa o modo offline, e os dados ficam separados dos do app publicado.
 
+## Mapa de Estudos
+
+Em **Academia > Mapa de Estudos**, a versão digital do mural de cartolinas, com as seis etapas: Quero aprender, Na fila, Estudando agora, Preciso praticar, Já aprendi e Preciso revisar.
+
+- **Quadro:** Kanban com as seis colunas no computador (arrastar e soltar ou botão Mover). No celular, uma etapa por vez, com as etapas numa faixa rolável e setas.
+- **Biblioteca:** catálogo permanente com 152 assuntos em 12 áreas (A a L), mais os assuntos próprios. Os da biblioteca ficam fora do quadro até você escolher a etapa.
+- **Minha Parede:** as cartolinas com os post-its e a lista do que escrever, mover ou retirar na parede física desde a última vez que você tocou em "Já atualizei a parede".
+- **Página do assunto:** todos os campos do cartão, diário de estudo (o que estudei, aulas, dúvidas), sessões com cronômetro, leituras e materiais, confirmação de domínio, ligações e histórico de movimentações.
+- **Integrações:** desafio prático no Laboratório, projeto no Portfólio, "Adicionar ao Mapa de Estudos" no Discovery e números reais na Evolução.
+
 ## Banco local
 
 - IndexedDB, acessado com Dexie. Nome do banco: `prisma`.
@@ -107,7 +117,8 @@ Cada `git push` para a branch `main` publica a nova versão. No celular, o PRISM
 - As versões do banco ficam em `src/database/migrations/index.ts`. Para mudar índices ou tabelas, acrescente uma versão nova no fim da lista; nunca edite uma versão já publicada.
 - A tabela `databaseMetadata` registra a versão atual, a data de criação e quando cada migração foi aplicada.
 - Fotos, áudios e anexos ficam como `Blob` na tabela `mediaAssets`, com o dono indicado em `ownerType` e `ownerId`.
-- Relações entre módulos (tema ↔ exercício, referência ↔ projeto etc.) ficam na tabela `relations`.
+- Relações entre módulos (tema ↔ exercício, referência ↔ projeto, assunto do Mapa ↔ desafio etc.) ficam na tabela `relations`.
+- Versão atual do banco: **3**. A versão 3 criou a tabela `studyTopics` (Mapa de Estudos) e o índice `studyTopicId` em `studySessions` e `academicTasks`.
 - Erros de leitura e gravação viram mensagens claras para a usuária (`src/database/errors.ts`), por exemplo quando acaba o espaço.
 
 ## Política de armazenamento

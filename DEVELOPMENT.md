@@ -2,7 +2,7 @@
 
 ## Etapa atual
 
-**Etapa 5 (backup e exportação) concluída em 12/12/2026.** Hospedagem definida: GitHub Pages, com publicação automática. Pendentes: Etapa 4 (integrações mais profundas), Etapa 6 (testes no aparelho real) e Etapa 7 (finalização).
+**Atualização "Mapa de Estudos" concluída em 15/12/2026** (versão 0.2.0, banco versão 3). Antes dela, a Etapa 5 (backup e exportação) foi concluída em 12/12/2026. Hospedagem definida: GitHub Pages, com publicação automática. Pendentes: Etapa 4 (integrações mais profundas), Etapa 6 (testes no aparelho real) e Etapa 7 (finalização).
 
 ## Etapa 1 — Análise e planejamento (concluída em 11/12/2026)
 
@@ -104,6 +104,32 @@
 ### Problemas encontrados e corrigidos
 - Confirmação aberta por cima do painel de restauração não recebia o toque em alguns casos. Trocada por confirmação em duas etapas dentro do mesmo painel.
 
+## Atualização — Mapa de Estudos (concluída em 15/12/2026)
+
+Versão digital do mural físico de seis cartolinas, dentro de Academia (aba "Mapa de Estudos").
+
+### Feito e verificado
+- **Banco versão 3** (`src/database/migrations/index.ts`): tabela `studyTopics` (`&libraryKey, origin, area, stage, priority`) e índice `studyTopicId` em `studySessions` e `academicTasks`. Testado a partir de bancos das versões 1 e 2 com dados, que são mantidos.
+- **Modelo** (`StudyTopic` em `src/types/entities.ts`): nome, título do post-it, descrição, área, subtemas, nível, etapa, prioridade, cor do post-it, o que desejo aprender, dúvidas, anotações, referências, links, exercícios e projetos (texto), diário de estudo (`log`), confirmação de domínio (`mastery`), histórico de movimentações (`history`), datas.
+- **Biblioteca inicial** (`src/data/study-map`): 12 áreas e 152 assuntos com chave estável e título curto de post-it quando o nome é longo. Entra sem etapa (fora do quadro); é cadastrada ao abrir o Mapa, sem duplicar, sem sobrescrever edições e sem trazer de volta os excluídos (`studyMapRemovedLibraryKeys`).
+- **Regras** (`src/services/studyMap.ts`): movimentação livre com histórico; excluir assunto mantém sessões e atividades (só tira o vínculo); diferença entre parede e app (`computeWallChanges`), com `studyMapWallSyncedAt` e `studyMapWallRemovals` nas preferências; números da Evolução.
+- **Telas** (`src/modules/academia/mapa`): quadro (Kanban com arrastar e soltar no computador; uma etapa por vez no celular), busca, filtro por área, progresso geral, biblioteca agrupada por área, Minha Parede (cartolinas, post-its, lista de mudanças, impressão), página do assunto, formulário, mover com confirmação opcional ao ir para "Já aprendi".
+- **Academia:** sessões e atividades ganharam "Assunto do Mapa de Estudos"; cronômetro reaproveitado na página do assunto (`StudyTimer.tsx`, `SessionSheet.tsx`).
+- **Laboratório:** "Criar desafio prático" cria exercício próprio ligado ao assunto. Ao transformar o exercício em projeto, o projeto também fica ligado ao assunto.
+- **Discovery:** "Adicionar ao Mapa de Estudos" na página do tema (cria em "Quero aprender", ligado; não duplica).
+- **Portfólio:** "Criar projeto de portfólio" a partir do assunto, em rascunho, com classificação escolhida (nunca presumida) e nenhuma seção preenchida automaticamente.
+- **Evolução:** bloco "Mapa de Estudos" (no quadro, estudados, dominados, para revisar, projetos, desafios, horas, por área) e eventos na linha do tempo. "Estudado" exige sessão, registro no diário ou desafio concluído; "dominado" exige as três confirmações. Mudar de coluna não conta.
+- **Backup:** `studyTopics` entra no ZIP como as outras tabelas. Ao mesclar, assuntos da biblioteca são reconhecidos pela chave e mantêm o progresso; sessões e atividades são religadas. Backups antigos (sem a tabela) continuam restauráveis.
+- Componentes genéricos ganharam o tipo de campo `combo` (texto com sugestões), `emptyLabel` e `maxLength` em `FieldDef`, e o hook `useMediaQuery`. O layout fica largo só na aba do Mapa.
+
+### Testes
+- `npm test`: 59 testes (13 novos em `tests/unit/study-map.test.ts`: etapas, biblioteca, movimentação, Evolução sem métricas infladas, Discovery, parede, exclusão, migração 2→3, backup substituir e mesclar).
+- `npm run test:e2e`: 22 cenários × celular e desktop = 43 testes passando + 1 pulado (arrastar e soltar só no computador). Novos em `tests/e2e/mapa-estudos.spec.ts`.
+- `npm run build` sem erros. Telas conferidas em 1440 × 900 e Pixel 7.
+
+### Ainda não testado em aparelho real
+- Arrastar e soltar com mouse no Windows e a navegação por etapas no Android.
+
 ## Decisões técnicas
 
 | Decisão | Motivo |
@@ -124,6 +150,10 @@
 | Backup em ZIP com JSON legível + mídias como arquivos | Qualquer pessoa consegue abrir e conferir o conteúdo; não depende do PRISMA para ler os próprios dados. |
 | Restauração em uma transação | Ou restaura tudo, ou não muda nada. Evita banco pela metade. |
 | GitHub Pages com GitHub Actions | Gratuito, HTTPS, publicação automática a cada envio, e o código fica guardado fora do computador. |
+| Biblioteca do Mapa de Estudos fora do quadro até a usuária escolher | Evita um quadro com 152 cartões e respeita a ideia de catálogo sem sequência. |
+| Histórico, diário e confirmação de domínio guardados dentro do assunto | Vão juntos no backup e na mesclagem, sem tabelas extras. |
+| "Dominado" só com as três confirmações de "Já aprendi" | Pedido explícito: não considerar aprendido só por mudar de coluna. |
+| Cor do post-it escolhida pela usuária (ou fixa por id), nunca pela área | A área é mostrada como etiqueta; a cor serve para casar com o post-it real. |
 | TypeScript 5.9 em vez do 7 | O 7 é a reescrita nativa recém-lançada; o 5.9 é o mais estável com todo o ecossistema atual. |
 
 ### Identidade visual

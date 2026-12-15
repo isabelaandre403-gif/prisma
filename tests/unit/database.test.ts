@@ -123,8 +123,8 @@ describe('preferências', () => {
   })
 })
 
-describe('migração da versão 1 para a 2', () => {
-  it('mantém os dados existentes e cria a tabela de currículos', async () => {
+describe('migração de um banco da versão 1', () => {
+  it('mantém os dados existentes e cria as tabelas novas (currículos, Mapa de Estudos)', async () => {
     const legacyName = `prisma-v1-${Math.random().toString(36).slice(2)}`
     // Banco criado só com a versão 1, como estaria num aparelho antigo.
     const v1 = new Dexie(legacyName)
@@ -138,9 +138,10 @@ describe('migração da versão 1 para a 2', () => {
     await upgraded.open()
     expect((await upgraded.goals.get('g1'))?.title).toBe('Meta antiga')
     expect(upgraded.tables.map((t) => t.name)).toContain('resumes')
+    expect(upgraded.tables.map((t) => t.name)).toContain('studyTopics')
     const meta = await upgraded.databaseMetadata.get('banco')
-    expect(meta?.schemaVersion).toBe(2)
-    expect(meta?.migrations.map((m) => m.version)).toEqual([1, 2])
+    expect(meta?.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
+    expect(meta?.migrations.map((m) => m.version)).toEqual(migrations.map((m) => m.version))
     upgraded.close()
     await Dexie.delete(legacyName)
   })
