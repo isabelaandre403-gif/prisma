@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Aperture, BookmarkPlus, Check, Pencil, Play, Trash2 } from 'lucide-react'
+import { Aperture, BookmarkPlus, Check, Map as MapIcon, Pencil, Play, Trash2 } from 'lucide-react'
 import { db } from '@/database/db'
 import { repositories } from '@/database/repositories'
 import type { DiscoveryNote, DiscoveryTopic } from '@/types/entities'
@@ -15,6 +15,7 @@ import { useToast } from '@/components/feedback/ToastProvider'
 import { useDeleteAction } from '@/hooks/useDeleteAction'
 import { deleteWithDependents } from '@/services/entities'
 import { setTopicStatus, STATUS_LABEL, topicStatus } from '@/services/discovery'
+import { addDiscoveryTopicToMap } from '@/services/studyMap'
 import { formatDateTime } from '@/utils/dates'
 import { cx } from '@/utils/cx'
 import { NotFoundPage } from '@/app/router/NotFoundPage'
@@ -31,7 +32,12 @@ export function TopicPage() {
     const topic = await db.discoveryTopics.get(id)
     if (!topic) return { topic: null }
     const [sessions, notes] = await Promise.all([db.discoverySessions.where('topicId').equals(id).toArray(), db.discoveryNotes.where('topicId').equals(id).toArray()])
-    return { topic, status: topicStatus(sessions, id), notes: notes.sort((a, b) => b.createdAt.localeCompare(a.createdAt)) }
+    const mapLinks = await db.relations
+      .filter((r) => (r.fromType === 'studyTopic' && r.toType === 'discoveryTopic' && r.toId === id) || (r.toType === 'studyTopic' && r.fromType === 'discoveryTopic' && r.fromId === id))
+      .toArray()
+    const mapIds = mapLinks.map((r) => (r.fromType === 'studyTopic' ? r.fromId : r.toId))
+    const inMap = (await db.studyTopics.bulkGet(mapIds)).find(Boolean)
+    return { topic, status: topicStatus(sessions, id), notes: notes.sort((a, b) => b.createdAt.localeCompare(a.createdAt)), inMap }
   }, [id])
 
   useEffect(() => {
@@ -40,7 +46,19 @@ export function TopicPage() {
 
   if (!data) return null
   if (!data.topic) return <NotFoundPage />
-  const { topic, status, notes = [] } = data
+  const { topic, status, notes = [], inMap } = data
+
+  const addToMap = async () => {
+    try {
+      const { id: mapId, created } = await addDiscoveryTopicToMap(topic)
+      toast.show({
+        message: created ? 'Tema adicionado ao Mapa de Estudos, em Quero aprender.' : 'Este tema já está no Mapa de Estudos.',
+        action: { label: 'Abrir', onClick: () => navigate(`/academia/mapa/${mapId}`) },
+      })
+    } catch {
+      toast.show({ tone: 'erro', message: 'Não foi possível adicionar ao Mapa de Estudos.' })
+    }
+  }
 
   const changeStatus = async (next: 'investigando' | 'salvo' | 'concluido', message: string) => {
     try {
@@ -91,6 +109,15 @@ export function TopicPage() {
             Salvar para depois
           </Button>
         )}
+        {inMap ? (
+          <Button variant="secondary" icon={<MapIcon />} onClick={() => navigate(`/academia/mapa/${inMap.id}`)}>
+            Ver no Mapa de Estudos
+          </Button>
+        ) : (
+          <Button variant="secondary" icon={<MapIcon />} onClick={() => void addToMap()}>
+            Adicionar ao Mapa de Estudos
+          </Button>
+        )}
       </div>
 
       {topic.context && <p className="prose-serif mt-8">{topic.context}</p>}
@@ -127,7 +154,7 @@ export function TopicPage() {
 
       <Notes topic={topic} notes={notes} />
 
-      <RelatedPanel type="discoveryTopic" id={topic.id} allow={['reference', 'portfolioProject', 'creativeExercise', 'visualEntry']} />
+      <RelatedPanel type="discoveryTopic" id={topic.id} allow={['studyTopic', 'reference', 'portfolioProject', 'creativeExercise', 'visualEntry']} />
 
       {topic.origin === 'propria' && (
         <div className="mt-6 flex gap-2 border-t border-line pt-5">

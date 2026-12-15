@@ -58,12 +58,14 @@ export const taskFields: FieldDef[] = [
   { name: 'kind', label: 'Tipo', type: 'select', required: true, half: true, options: TASK_KINDS },
   { name: 'dueDate', label: 'Prazo', type: 'date', half: true },
   { name: 'subjectId', label: 'Disciplina', type: 'select', options: [] },
+  { name: 'studyTopicId', label: 'Assunto do Mapa de Estudos', type: 'select', options: [], emptyLabel: 'Nenhum' },
   { name: 'url', label: 'Link', type: 'url', hint: 'Para materiais e leituras on-line. Abrir o link exige internet.' },
   { name: 'notes', label: 'Detalhes', type: 'textarea', rows: 3 },
 ]
 
 export const sessionFields: FieldDef[] = [
   { name: 'subjectId', label: 'Disciplina', type: 'select', options: [] },
+  { name: 'studyTopicId', label: 'Assunto do Mapa de Estudos', type: 'select', options: [], emptyLabel: 'Nenhum' },
   { name: 'date', label: 'Dia', type: 'date', required: true, half: true },
   { name: 'minutes', label: 'Minutos', type: 'number', required: true, half: true, min: 1, max: 1440 },
   { name: 'notes', label: 'O que estudou', type: 'textarea', rows: 3 },
@@ -157,6 +159,8 @@ const TIMER_KEY = 'prisma:cronometro'
 export interface RunningTimer {
   startedAt: number
   subjectId?: string
+  /** Assunto do Mapa de Estudos cronometrado. */
+  studyTopicId?: string
 }
 
 /** O cronômetro fica no armazenamento local para sobreviver a fechar o app. */

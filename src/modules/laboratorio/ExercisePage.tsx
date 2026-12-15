@@ -153,7 +153,7 @@ export function ExercisePage() {
         </section>
       )}
 
-      <RelatedPanel type="creativeExercise" id={exercise.id} allow={['discoveryTopic', 'reference', 'visualEntry', 'portfolioProject']} />
+      <RelatedPanel type="creativeExercise" id={exercise.id} allow={['studyTopic', 'discoveryTopic', 'reference', 'visualEntry', 'portfolioProject']} />
 
       {exercise.origin === 'propria' && (
         <div className="mt-6 flex gap-2 border-t border-line pt-5">

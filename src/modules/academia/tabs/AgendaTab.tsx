@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { FilterChips } from '@/components/ui/Collection'
 import { EntityFormSheet } from '@/components/form/EntityForm'
-import { TASK_KINDS, sortTasks, taskFields, withOptions } from '../data'
-import { useSubjectOptions } from '../hooks'
+import { TASK_KINDS, sortTasks } from '../data'
+import { useTaskFields } from '../hooks'
 import { TaskList } from '../TaskList'
 
 type Filter = 'todas' | AcademicTaskKind
@@ -18,7 +18,7 @@ export function AgendaTab() {
   const [filter, setFilter] = useState<Filter>('todas')
   const [creating, setCreating] = useState(false)
   const [showDone, setShowDone] = useState(false)
-  const subjectOptions = useSubjectOptions()
+  const fields = useTaskFields()
   const tasks = useLiveQuery(() => db.academicTasks.toArray(), [])
 
   if (!tasks) return null
@@ -70,7 +70,7 @@ export function AgendaTab() {
         open={creating}
         onClose={() => setCreating(false)}
         title="Nova atividade"
-        fields={withOptions(taskFields, 'subjectId', subjectOptions)}
+        fields={fields}
         record={filter !== 'todas' ? { kind: filter } : undefined}
         submitLabel="Adicionar"
         successMessage="Atividade adicionada."

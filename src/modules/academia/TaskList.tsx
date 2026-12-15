@@ -8,14 +8,15 @@ import { repositories } from '@/database/repositories'
 import { useDeleteAction } from '@/hooks/useDeleteAction'
 import { formatDay, toIsoDay, daysBetween } from '@/utils/dates'
 import { cx } from '@/utils/cx'
-import { taskFields, taskKindLabel, toggleTask, withOptions } from './data'
-import { useSubjectNames, useSubjectOptions } from './hooks'
+import { taskKindLabel, toggleTask } from './data'
+import { useStudyTopicNames, useSubjectNames, useTaskFields } from './hooks'
 
 /** Lista de tarefas com marcação de concluída e edição em painel. */
-export function TaskList({ tasks, showSubject = true }: { tasks: AcademicTask[]; showSubject?: boolean }) {
+export function TaskList({ tasks, showSubject = true, showTopic = true }: { tasks: AcademicTask[]; showSubject?: boolean; showTopic?: boolean }) {
   const [editing, setEditing] = useState<AcademicTask | null>(null)
   const names = useSubjectNames()
-  const subjectOptions = useSubjectOptions(true)
+  const topicNames = useStudyTopicNames()
+  const fields = useTaskFields(true, editing?.studyTopicId)
   const remove = useDeleteAction()
   const today = toIsoDay(new Date())
 
@@ -43,6 +44,7 @@ export function TaskList({ tasks, showSubject = true }: { tasks: AcademicTask[];
                   <span className="mt-0.5 block text-sm text-muted">
                     {taskKindLabel(task.kind)}
                     {showSubject && task.subjectId && names.get(task.subjectId) ? ` em ${names.get(task.subjectId)}` : ''}
+                    {showTopic && task.studyTopicId && topicNames.get(task.studyTopicId) ? ` · ${topicNames.get(task.studyTopicId)}` : ''}
                   </span>
                 </span>
                 {task.dueDate && !task.done && (
@@ -64,7 +66,7 @@ export function TaskList({ tasks, showSubject = true }: { tasks: AcademicTask[];
         open={editing !== null}
         onClose={() => setEditing(null)}
         title="Editar atividade"
-        fields={withOptions(taskFields, 'subjectId', subjectOptions)}
+        fields={fields}
         record={editing ?? undefined}
         onSubmit={async (data) => {
           if (editing) await repositories.academicTasks.update(editing.id, data)

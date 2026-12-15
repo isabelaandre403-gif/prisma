@@ -14,6 +14,7 @@ import { Sheet } from '@/components/ui/Sheet'
 import { EntityFormSheet } from '@/components/form/EntityForm'
 import { useToast } from '@/components/feedback/ToastProvider'
 import { useDeleteAction } from '@/hooks/useDeleteAction'
+import { computeStudyMapStats, type StudyMapStats } from '@/services/studyMap'
 import { buildTimeline, computeIndicators, TIMELINE_KIND_LABEL, type Indicators, type TimelineKind } from '@/services/timeline'
 import { addDays, formatDateTime, formatDay, formatMinutes, toIsoDay } from '@/utils/dates'
 import { nowIso } from '@/utils/ids'
@@ -80,6 +81,7 @@ function PathTab() {
         ]}
       />
       <IndicatorGrid indicators={indicators} />
+      <StudyMapSection />
       {timeline.length === 0 ? (
         <EmptyState title="Seu caminho começa aqui">
           Conforme você estuda, investiga temas, faz exercícios, registra observações e cria projetos, tudo aparece nesta linha do tempo. Não há metas obrigatórias nem sequências a manter.
@@ -128,6 +130,83 @@ function PathTab() {
         </section>
       )}
     </div>
+  )
+}
+
+/** Números reais do Mapa de Estudos (desde o começo). */
+function StudyMapSection() {
+  const stats = useLiveQuery(() => computeStudyMapStats(), [])
+  if (!stats) return null
+  return (
+    <section aria-labelledby="mapa-evolucao" className="rounded-lg bg-surface p-5">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="mapa-evolucao" className="text-lg font-semibold">
+          Mapa de Estudos <span className="text-sm font-normal text-muted">desde o começo</span>
+        </h2>
+        <Link to="/academia?aba=mapa" className="text-sm text-muted hover:text-ink">
+          Abrir o mapa
+        </Link>
+      </div>
+      {stats.onBoard === 0 && stats.studied === 0 ? (
+        <p className="text-muted">Nenhum assunto no quadro ainda. Os números aparecem conforme você move assuntos, registra estudos e confirma o que aprendeu.</p>
+      ) : (
+        <StudyMapNumbers stats={stats} />
+      )}
+    </section>
+  )
+}
+
+function StudyMapNumbers({ stats: s }: { stats: StudyMapStats }) {
+  const cells = [
+    { label: 'Assuntos no quadro', value: s.onBoard, hint: `de ${s.total} cadastrados` },
+    { label: 'Assuntos estudados', value: s.studied, hint: 'com sessão, registro ou desafio' },
+    { label: 'Assuntos dominados', value: s.mastered, hint: 'com as três confirmações' },
+    { label: 'Precisam de revisão', value: s.toReview, hint: 'em Preciso revisar' },
+    { label: 'Projetos realizados', value: s.projects, hint: 'ligados a assuntos' },
+    { label: 'Desafios concluídos', value: s.challengesDone, hint: 'no Laboratório' },
+    { label: 'Horas de estudo', value: s.studyMinutes ? formatMinutes(s.studyMinutes) : '0', hint: 'em sessões ligadas a assuntos' },
+  ]
+  return (
+    <>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
+        {cells.map((c) => (
+          <div key={c.label}>
+            <dt className="text-sm text-muted">{c.label}</dt>
+            <dd className="mt-0.5 font-display text-2xl tabular-nums">{c.value}</dd>
+            <dd className="text-xs text-muted">{c.hint}</dd>
+          </div>
+        ))}
+      </dl>
+      {s.byArea.length > 0 && (
+        <div className="mt-6">
+          <h3 className="mb-2 text-sm font-semibold text-muted">Por área de conhecimento</h3>
+          <div className="-mx-5 overflow-x-auto px-5">
+            <table className="w-full min-w-[32rem] text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-muted">
+                  <th className="py-2 font-medium">Área</th>
+                  <th className="py-2 text-right font-medium">No quadro</th>
+                  <th className="py-2 text-right font-medium">Estudados</th>
+                  <th className="py-2 text-right font-medium">Dominados</th>
+                  <th className="py-2 text-right font-medium">Estudo</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {s.byArea.map((a) => (
+                  <tr key={a.area}>
+                    <td className="py-2 pr-3">{a.area}</td>
+                    <td className="py-2 text-right tabular-nums">{a.onBoard}</td>
+                    <td className="py-2 text-right tabular-nums">{a.studied}</td>
+                    <td className="py-2 text-right tabular-nums">{a.mastered}</td>
+                    <td className="py-2 text-right tabular-nums">{a.minutes ? formatMinutes(a.minutes) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 

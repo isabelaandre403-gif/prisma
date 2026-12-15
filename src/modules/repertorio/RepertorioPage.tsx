@@ -323,7 +323,7 @@ function ReferencePage() {
           </ul>
         )}
       </Section>
-      <RelatedPanel type="reference" id={r.id} allow={['discoveryTopic', 'portfolioProject', 'creativeExercise', 'visualEntry']} />
+      <RelatedPanel type="reference" id={r.id} allow={['studyTopic', 'discoveryTopic', 'portfolioProject', 'creativeExercise', 'visualEntry']} />
       <div className="mt-2 flex gap-2 border-t border-line pt-5">
         <Button variant="secondary" size="sm" icon={<Pencil />} onClick={() => setEditing(true)}>
           Editar

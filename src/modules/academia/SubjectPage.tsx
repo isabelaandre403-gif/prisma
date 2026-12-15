@@ -11,8 +11,8 @@ import { Button } from '@/components/ui/Button'
 import { EntityFormSheet } from '@/components/form/EntityForm'
 import { useDeleteAction } from '@/hooks/useDeleteAction'
 import { formatMinutes } from '@/utils/dates'
-import { deleteSubject, sortTasks, subjectFields, taskFields, withOptions } from './data'
-import { useCourseOptions } from './hooks'
+import { deleteSubject, sortTasks, subjectFields, withOptions } from './data'
+import { useCourseOptions, useTaskFields } from './hooks'
 import { TaskList } from './TaskList'
 import { NotFoundPage } from '@/app/router/NotFoundPage'
 
@@ -22,6 +22,7 @@ export function SubjectPage() {
   const [editing, setEditing] = useState(false)
   const [addingTask, setAddingTask] = useState(false)
   const courseOptions = useCourseOptions()
+  const taskFields = useTaskFields()
   const remove = useDeleteAction()
 
   const data = useLiveQuery(async () => {

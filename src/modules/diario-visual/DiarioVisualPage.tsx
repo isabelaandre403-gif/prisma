@@ -218,7 +218,7 @@ function EntryPage() {
           ))}
         </ul>
       )}
-      <RelatedPanel type="visualEntry" id={entry.id} allow={['discoveryTopic', 'reference', 'portfolioProject', 'creativeExercise']} />
+      <RelatedPanel type="visualEntry" id={entry.id} allow={['discoveryTopic', 'studyTopic', 'reference', 'portfolioProject', 'creativeExercise']} />
       <div className="mt-2 flex gap-2 border-t border-line pt-5">
         <Button variant="secondary" size="sm" icon={<Pencil />} onClick={() => setEditing(true)}>
           Editar

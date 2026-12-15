@@ -176,7 +176,7 @@ export function ProjectPage() {
         </section>
       )}
 
-      <RelatedPanel type="portfolioProject" id={p.id} allow={['reference', 'creativeExercise', 'discoveryTopic', 'visualEntry', 'skill']} />
+      <RelatedPanel type="portfolioProject" id={p.id} allow={['studyTopic', 'reference', 'creativeExercise', 'discoveryTopic', 'visualEntry', 'skill']} />
 
       <div className="mt-2 flex gap-2 border-t border-line pt-5">
         <Button

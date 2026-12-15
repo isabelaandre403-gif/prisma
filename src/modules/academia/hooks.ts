@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/database/db'
+import { taskFields, withOptions } from './data'
 
 /** Disciplinas ativas como opções de formulário. */
 export function useSubjectOptions(includeArchived = false) {
@@ -23,4 +24,37 @@ export function useCourseOptions() {
       return courses.map((c) => ({ value: c.id, label: c.institutionId ? `${c.name} — ${inst.get(c.institutionId) ?? ''}` : c.name }))
     }, []) ?? []
   )
+}
+
+/**
+ * Assuntos do Mapa de Estudos como opções: os que estão no quadro, os próprios
+ * e todos os que já têm sessões ou atividades ligadas (para que editar uma
+ * sessão nunca apague o vínculo). `include` garante um assunto específico.
+ */
+export function useStudyTopicOptions(include?: string) {
+  return (
+    useLiveQuery(async () => {
+      const [topics, fromSessions, fromTasks] = await Promise.all([
+        db.studyTopics.toArray(),
+        db.studySessions.orderBy('studyTopicId').uniqueKeys(),
+        db.academicTasks.orderBy('studyTopicId').uniqueKeys(),
+      ])
+      const used = new Set<unknown>([...fromSessions, ...fromTasks, include])
+      return topics
+        .filter((t) => t.stage || t.origin === 'propria' || used.has(t.id))
+        .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'))
+        .map((t) => ({ value: t.id, label: t.title }))
+    }, [include]) ?? []
+  )
+}
+
+export function useStudyTopicNames() {
+  return useLiveQuery(async () => new Map((await db.studyTopics.toArray()).map((t) => [t.id, t.title])), []) ?? new Map<string, string>()
+}
+
+/** Campos de atividade com as disciplinas e os assuntos do Mapa como opções. */
+export function useTaskFields(includeArchived = false, includeTopic?: string) {
+  const subjects = useSubjectOptions(includeArchived)
+  const topics = useStudyTopicOptions(includeTopic)
+  return withOptions(withOptions(taskFields, 'subjectId', subjects), 'studyTopicId', topics)
 }
