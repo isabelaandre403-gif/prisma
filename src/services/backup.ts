@@ -4,6 +4,7 @@ import { CONTENT_TABLES, db as defaultDb, type PrismaDB } from '@/database/db'
 import { CURRENT_SCHEMA_VERSION } from '@/database/migrations'
 import { DatabaseError, describeDatabaseError } from '@/database/errors'
 import type { Id, MediaAsset, Setting } from '@/types/entities'
+import { readTimer, writeTimer, type RunningTimer } from './studyTimer'
 
 /**
  * Backup completo do PRISMA em ZIP.
@@ -151,6 +152,9 @@ export async function exportBackup(database: PrismaDB = defaultDb, onProgress?: 
     zip.file(file, bytes)
     tables[name] = { file, count: records[name]!.length, sha256: await sha256(bytes) }
   }
+  // O cronômetro em andamento fica fora do banco (no armazenamento local); vai junto no backup.
+  const running = readTimer()
+  if (running) settings = [...settings, { key: RUNNING_TIMER_SETTING, value: running, updatedAt: new Date().toISOString() }]
   const settingsBytes = encoder.encode(JSON.stringify(settings, null, 1))
   zip.file('configuracoes.json', settingsBytes)
 
@@ -318,8 +322,11 @@ const REFERENCES_TO_LIBRARY: Record<string, string[]> = {
  *   recente no backup; nada é apagado. Temas e exercícios da biblioteca são
  *   reconhecidos pela chave, para não duplicar.
  */
-export async function restoreBackup(parsed: ParsedBackup, mode: RestoreMode, database: PrismaDB = defaultDb): Promise<void> {
+export async function restoreBackup(backup: ParsedBackup, mode: RestoreMode, database: PrismaDB = defaultDb): Promise<void> {
   const tables = [...CONTENT_TABLES.map((t) => database.table(t)), database.settings]
+  // O cronômetro do backup não vai para o banco: volta para o armazenamento local depois.
+  const timerRow = backup.settings.find((x) => x.key === RUNNING_TIMER_SETTING)
+  const parsed: ParsedBackup = { ...backup, settings: backup.settings.filter((x) => x.key !== RUNNING_TIMER_SETTING) }
   try {
     await database.transaction('rw', tables, async () => {
       // Recoloca os arquivos de mídia dentro dos registros.
@@ -391,6 +398,20 @@ export async function restoreBackup(parsed: ParsedBackup, mode: RestoreMode, dat
   } catch (error) {
     throw new DatabaseError(describeDatabaseError(error, 'salvar'), error)
   }
+  restoreRunningTimer(timerRow?.value, mode)
+}
+
+/** Chave usada só dentro do ZIP para levar o cronômetro em andamento. */
+export const RUNNING_TIMER_SETTING = 'cronometroEmAndamento'
+
+/**
+ * Substituir: o cronômetro passa a ser o do backup (ou nenhum).
+ * Mesclar: o do backup só entra se não houver um rodando neste aparelho.
+ */
+function restoreRunningTimer(value: unknown, mode: RestoreMode) {
+  const fromBackup = value && typeof (value as RunningTimer).startedAt === 'number' ? (value as RunningTimer) : null
+  if (mode === 'substituir') writeTimer(fromBackup)
+  else if (fromBackup && !readTimer()) writeTimer(fromBackup)
 }
 
 /* ------------------------------------------------------- Excluir tudo */

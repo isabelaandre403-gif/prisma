@@ -172,15 +172,19 @@ export async function setMastery(id: Id, mastery: Omit<StudyMastery, 'updatedAt'
 }
 
 export async function addLogEntry(id: Id, kind: StudyLogKind, text: string, database: PrismaDB = defaultDb) {
-  const topic = await database.studyTopics.get(id)
-  if (!topic) throw new Error('Assunto não encontrado.')
-  return updateStudyTopic(id, { log: [...(topic.log ?? []), { id: newId(), at: nowIso(), kind, text: text.trim() }] }, database)
+  return database.transaction('rw', database.studyTopics, async () => {
+    const topic = await database.studyTopics.get(id)
+    if (!topic) throw new Error('Assunto não encontrado.')
+    return updateStudyTopic(id, { log: [...(topic.log ?? []), { id: newId(), at: nowIso(), kind, text: text.trim() }] }, database)
+  })
 }
 
 export async function removeLogEntry(id: Id, entryId: Id, database: PrismaDB = defaultDb) {
-  const topic = await database.studyTopics.get(id)
-  if (!topic) return
-  await updateStudyTopic(id, { log: (topic.log ?? []).filter((e) => e.id !== entryId) }, database)
+  await database.transaction('rw', database.studyTopics, async () => {
+    const topic = await database.studyTopics.get(id)
+    if (!topic) return
+    await updateStudyTopic(id, { log: (topic.log ?? []).filter((e) => e.id !== entryId) }, database)
+  })
 }
 
 /**
