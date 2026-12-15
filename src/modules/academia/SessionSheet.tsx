@@ -12,12 +12,17 @@ export function SessionSheet({
   onClose,
   record,
   hideTopic,
+  title,
+  intro,
 }: {
   open: boolean
   onClose: () => void
   record?: Partial<StudySession> & { id?: string }
   /** Na página de um assunto, o vínculo já está definido. */
   hideTopic?: boolean
+  /** Título próprio (por exemplo, depois do cronômetro). */
+  title?: string
+  intro?: string
 }) {
   const subjectOptions = useSubjectOptions(true)
   const topicOptions = useStudyTopicOptions(record?.studyTopicId)
@@ -30,16 +35,17 @@ export function SessionSheet({
     <EntityFormSheet
       open={open}
       onClose={onClose}
-      title={id ? 'Editar sessão' : 'Registrar sessão de estudo'}
+      title={title ?? (id ? 'Editar sessão' : 'Registrar sessão de estudo')}
+      description={intro}
       fields={fields}
       record={record}
       submitLabel={id ? 'Salvar' : 'Registrar'}
-      successMessage="Sessão registrada."
+      successMessage={id ? 'Sessão atualizada.' : 'Sessão registrada.'}
       onSubmit={async (d) => {
         // O assunto fixado pela página do Mapa entra mesmo sem aparecer no formulário.
         const data = hideTopic ? { ...d, studyTopicId: record?.studyTopicId } : d
         if (id) await repositories.studySessions.update(id, data)
-        else await repositories.studySessions.create(data as Omit<StudySession, 'id' | 'createdAt' | 'updatedAt'>)
+        else await repositories.studySessions.create({ ...data, origin: 'manual' } as Omit<StudySession, 'id' | 'createdAt' | 'updatedAt'>)
       }}
       secondaryAction={
         id ? (

@@ -154,31 +154,5 @@ export function withOptions(fields: FieldDef[], name: string, options: { value: 
 
 /* ------------------------------------------------------ Cronômetro de estudo */
 
-const TIMER_KEY = 'prisma:cronometro'
-
-export interface RunningTimer {
-  startedAt: number
-  subjectId?: string
-  /** Assunto do Mapa de Estudos cronometrado. */
-  studyTopicId?: string
-}
-
-/** O cronômetro fica no armazenamento local para sobreviver a fechar o app. */
-export function readTimer(): RunningTimer | null {
-  try {
-    const raw = localStorage.getItem(TIMER_KEY)
-    return raw ? (JSON.parse(raw) as RunningTimer) : null
-  } catch {
-    return null
-  }
-}
-
-export function writeTimer(timer: RunningTimer | null) {
-  try {
-    if (timer) localStorage.setItem(TIMER_KEY, JSON.stringify(timer))
-    else localStorage.removeItem(TIMER_KEY)
-  } catch {
-    // Sem armazenamento local, o cronômetro só dura enquanto a tela está aberta.
-  }
-  window.dispatchEvent(new Event('prisma:cronometro'))
-}
+// O cronômetro agora vive em `src/services/studyTimer.ts`. Mantido aqui por compatibilidade.
+export { readTimer, writeTimer, type RunningTimer } from '@/services/studyTimer'
