@@ -62,6 +62,8 @@ export interface AcademicTask extends BaseRecord {
   doneAt?: IsoDate
   url?: string
   notes?: string
+  /** Assunto do Mapa de Estudos a que a atividade (leitura, material…) pertence. */
+  studyTopicId?: Id
 }
 
 export type StudyPlanScope = 'semanal' | 'mensal' | 'objetivo'
@@ -78,6 +80,8 @@ export interface StudyPlan extends BaseRecord {
 
 export interface StudySession extends BaseRecord {
   subjectId?: Id
+  /** Assunto do Mapa de Estudos estudado nesta sessão. */
+  studyTopicId?: Id
   taskId?: Id
   date: IsoDay
   minutes: number
@@ -94,6 +98,73 @@ export interface Exam extends BaseRecord {
   mockResults?: { date: IsoDay; label: string; score?: string }[]
   result?: string
   notes?: string
+}
+
+// ---------------------------------------------------------- Mapa de Estudos
+
+/** As seis etapas, com os mesmos nomes das cartolinas da parede. */
+export type StudyStage = 'quero-aprender' | 'na-fila' | 'estudando' | 'praticar' | 'aprendi' | 'revisar'
+
+export type StudyPriority = 'baixa' | 'media' | 'alta'
+
+/** Cores de apoio dos post-its. Não indicam a área (a área é a etiqueta). */
+export type PostItColor = 'verde' | 'azul' | 'amarelo' | 'rosa' | 'roxo'
+
+export interface StudyMove {
+  at: IsoDate
+  /** Etapa anterior; vazio quando o assunto estava só na biblioteca. */
+  from?: StudyStage
+  /** Nova etapa; vazio quando o assunto voltou para a biblioteca. */
+  to?: StudyStage
+}
+
+export type StudyLogKind = 'estudei' | 'aula' | 'duvida'
+
+export interface StudyLogEntry {
+  id: Id
+  at: IsoDate
+  kind: StudyLogKind
+  text: string
+}
+
+/**
+ * As três condições de "Já aprendi", confirmadas pela usuária.
+ * Um assunto só conta como dominado com as três confirmadas: mudar de coluna não basta.
+ */
+export interface StudyMastery {
+  explain?: boolean
+  recognize?: boolean
+  apply?: boolean
+  updatedAt?: IsoDate
+}
+
+export interface StudyTopic extends BaseRecord {
+  /** Identificador estável dos assuntos da biblioteca inicial; vazio nos próprios. */
+  libraryKey?: string
+  origin: 'biblioteca' | 'propria'
+  title: string
+  /** Título curto para escrever no post-it. Vazio: usa o título. */
+  postItTitle?: string
+  description?: string
+  area: string
+  subtopics: string[]
+  level?: Difficulty
+  /** Etapa atual. Vazio: o assunto está só na biblioteca, fora do quadro. */
+  stage?: StudyStage
+  priority?: StudyPriority
+  color?: PostItColor
+  goals?: string
+  doubts?: string
+  notes?: string
+  references?: string[]
+  links?: string[]
+  exercises?: string[]
+  projects?: string[]
+  log?: StudyLogEntry[]
+  mastery?: StudyMastery
+  history: StudyMove[]
+  /** Data em que entrou na etapa atual (para ordenar as colunas). */
+  stageAt?: IsoDate
 }
 
 // ---------------------------------------------------------------- Discovery
@@ -381,6 +452,7 @@ export type EntityType =
   | 'studyPlan'
   | 'studySession'
   | 'exam'
+  | 'studyTopic'
   | 'discoveryTopic'
   | 'discoverySession'
   | 'discoveryNote'

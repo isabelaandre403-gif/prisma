@@ -1,11 +1,13 @@
 import { db } from '@/database/db'
 import type { IsoDate } from '@/types/entities'
 import { formatMinutes } from '@/utils/dates'
+import { isMastered, stageLabel } from './studyMap'
 
-export type TimelineKind = 'estudo' | 'tema' | 'exercicio' | 'projeto' | 'referencia' | 'registro' | 'competencia' | 'meta' | 'reflexao'
+export type TimelineKind = 'estudo' | 'mapa' | 'tema' | 'exercicio' | 'projeto' | 'referencia' | 'registro' | 'competencia' | 'meta' | 'reflexao'
 
 export const TIMELINE_KIND_LABEL: Record<TimelineKind, string> = {
   estudo: 'Estudo',
+  mapa: 'Mapa de Estudos',
   tema: 'Tema investigado',
   exercicio: 'Exercício',
   projeto: 'Projeto',
@@ -28,6 +30,8 @@ export interface TimelineItem {
  * log separado: assim nada fica de fora e nada precisa ser mantido em dobro.
  */
 export async function buildTimeline(): Promise<TimelineItem[]> {
+  const studyTopics = await db.studyTopics.toArray()
+  const topicName = new Map(studyTopics.map((t) => [t.id, t.title]))
   const [sessions, subjects, dSessions, topics, attempts, exercises, projects, refs, entries, skills, goals, reflections] = await Promise.all([
     db.studySessions.toArray(),
     db.subjects.toArray(),
@@ -53,10 +57,21 @@ export async function buildTimeline(): Promise<TimelineItem[]> {
     const d = byDay.get(s.date) ?? { minutes: 0, subjects: new Set<string>() }
     d.minutes += s.minutes
     if (s.subjectId && subjectName.get(s.subjectId)) d.subjects.add(subjectName.get(s.subjectId)!)
+    else if (s.studyTopicId && topicName.get(s.studyTopicId)) d.subjects.add(topicName.get(s.studyTopicId)!)
     byDay.set(s.date, d)
   }
   for (const [day, d] of byDay) {
     items.push({ at: `${day}T12:00:00.000Z`, kind: 'estudo', title: `${formatMinutes(d.minutes)} de estudo${d.subjects.size ? `: ${[...d.subjects].join(', ')}` : ''}`, path: '/academia?aba=estudo' })
+  }
+
+  // Mapa de Estudos: cada movimentação e cada confirmação de domínio.
+  for (const t of studyTopics) {
+    const path = `/academia/mapa/${t.id}`
+    for (const m of t.history ?? []) {
+      if (m.to) items.push({ at: m.at, kind: 'mapa', title: `"${t.title}" foi para ${stageLabel(m.to)}`, path })
+      else items.push({ at: m.at, kind: 'mapa', title: `"${t.title}" saiu do quadro`, path })
+    }
+    if (isMastered(t.mastery) && t.mastery?.updatedAt) items.push({ at: t.mastery.updatedAt, kind: 'mapa', title: `Confirmou que domina "${t.title}"`, path })
   }
 
   for (const s of dSessions) {

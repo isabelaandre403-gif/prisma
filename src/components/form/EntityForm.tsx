@@ -121,7 +121,7 @@ export function EntityFormSheet({
                   if (f.type === 'select')
                     return (
                       <Select {...props} {...register(f.name)}>
-                        {!f.required && <option value="">Sem definição</option>}
+                        {!f.required && <option value="">{f.emptyLabel ?? 'Sem definição'}</option>}
                         {f.options?.map((o) => (
                           <option key={o.value} value={o.value}>
                             {o.label}
@@ -139,11 +139,23 @@ export function EntityFormSheet({
                         )}
                       />
                     )
+                  if (f.type === 'combo')
+                    return (
+                      <>
+                        <Input {...props} list={`${props.id}-opcoes`} autoComplete="off" placeholder={f.placeholder} {...register(f.name)} />
+                        <datalist id={`${props.id}-opcoes`}>
+                          {f.options?.map((o) => (
+                            <option key={o.value} value={o.value} />
+                          ))}
+                        </datalist>
+                      </>
+                    )
                   const inputType = { date: 'date', number: 'text', url: 'url', email: 'email', text: 'text' }[f.type as 'text']
                   return (
                     <Input
                       {...props}
                       type={inputType}
+                      maxLength={f.maxLength}
                       inputMode={f.type === 'number' ? 'decimal' : undefined}
                       placeholder={f.placeholder}
                       {...register(f.name)}

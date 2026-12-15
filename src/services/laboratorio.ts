@@ -4,6 +4,7 @@ import { EXERCISE_LIBRARY } from '@/data/exercises'
 import type { CreativeExercise, ExerciseAttempt, Id } from '@/types/entities'
 import { newId, nowIso } from '@/utils/ids'
 import { createProjectDraft } from './portfolio'
+import { relatedIds } from './entities'
 
 let syncPromise: Promise<void> | null = null
 
@@ -73,8 +74,12 @@ export async function startAttempt(exerciseId: Id, database: PrismaDB = defaultD
   )
 }
 
-/** Transforma uma tentativa concluída em projeto de portfólio, em rascunho. */
+/**
+ * Transforma uma tentativa concluída em projeto de portfólio, em rascunho.
+ * Se o exercício nasceu de um assunto do Mapa de Estudos, o projeto também fica ligado a ele.
+ */
 export async function attemptToProject(exercise: CreativeExercise, attempt: ExerciseAttempt): Promise<Id> {
+  const topics = await relatedIds('creativeExercise', exercise.id, 'studyTopic')
   return createProjectDraft({
     name: exercise.name,
     nature: 'exercicio-criativo',
@@ -87,6 +92,6 @@ export async function attemptToProject(exercise: CreativeExercise, attempt: Exer
       aprendizados: attempt.reflection,
     },
     mediaIds: attempt.mediaIds,
-    links: [{ type: 'creativeExercise', id: exercise.id }],
+    links: [{ type: 'creativeExercise', id: exercise.id }, ...topics.map((id) => ({ type: 'studyTopic' as const, id }))],
   })
 }

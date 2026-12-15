@@ -44,6 +44,13 @@
 }
 
 :root {
+  /* Cores de apoio do Mapa de Estudos, inspiradas nos post-its do mural físico. */
+  --postit-verde: #b9e4c9;
+  --postit-azul: #b5d8f2;
+  --postit-amarelo: #f5e19a;
+  --postit-rosa: #f6c1d1;
+  --postit-roxo: #d4c6f5;
+  --postit-ink: #1f2230;
   --spectrum: linear-gradient(90deg, #8b7cf6 0%, #4fc3d9 36%, #f2b84b 68%, #ee6f8a 100%);
   --spectrum-v: linear-gradient(180deg, #8b7cf6 0%, #4fc3d9 36%, #f2b84b 68%, #ee6f8a 100%);
   --nav-h: 4.25rem;
@@ -61,6 +68,12 @@
   --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
   --color-success: var(--success);
+  --color-postit-verde: var(--postit-verde);
+  --color-postit-azul: var(--postit-azul);
+  --color-postit-amarelo: var(--postit-amarelo);
+  --color-postit-rosa: var(--postit-rosa);
+  --color-postit-roxo: var(--postit-roxo);
+  --color-postit-ink: var(--postit-ink);
 
   --font-display: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
   --font-sans: 'Hanken Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;

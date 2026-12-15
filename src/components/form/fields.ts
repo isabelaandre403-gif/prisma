@@ -6,7 +6,7 @@ import { z } from 'zod'
  * Campos opcionais vazios viram `undefined`: nada é preenchido por conta própria.
  */
 
-export type FieldType = 'text' | 'textarea' | 'date' | 'number' | 'select' | 'list' | 'tags' | 'url' | 'email' | 'checkbox'
+export type FieldType = 'combo' | 'text' | 'textarea' | 'date' | 'number' | 'select' | 'list' | 'tags' | 'url' | 'email' | 'checkbox'
 
 export interface FieldDef {
   name: string
@@ -21,6 +21,10 @@ export interface FieldDef {
   half?: boolean
   min?: number
   max?: number
+  /** Texto da opção vazia em listas não obrigatórias (padrão: "Sem definição"). */
+  emptyLabel?: string
+  /** Limite de caracteres (campos de texto). */
+  maxLength?: number
 }
 
 export type FormValues = Record<string, string | string[] | boolean>
@@ -40,6 +44,7 @@ export function buildSchema(fields: FieldDef[]) {
     }
     let s = z.string()
     if (f.required) s = s.refine((v) => !isBlank(v), `Preencha ${f.label.toLowerCase()}.`)
+    if (f.maxLength) s = s.refine((v) => v.trim().length <= f.maxLength!, `Use até ${f.maxLength} caracteres.`)
     if (f.type === 'email') s = s.refine((v) => isBlank(v) || z.email().safeParse(v.trim()).success, 'Confira o e-mail.')
     if (f.type === 'url')
       s = s.refine((v) => isBlank(v) || /^https?:\/\/\S+\.\S+/i.test(v.trim()), 'Use um endereço completo, começando com https://')

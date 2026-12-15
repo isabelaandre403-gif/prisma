@@ -1,4 +1,4 @@
-import { db } from '@/database/db'
+import { db, type PrismaDB } from '@/database/db'
 import { guard } from '@/database/errors'
 import type { EntityType, Id, Relation } from '@/types/entities'
 import { newId, nowIso } from '@/utils/ids'
@@ -8,6 +8,7 @@ import { newId, nowIso } from '@/utils/ids'
  * como se chamam e para onde levam. Usado pelas ligações e pela linha do tempo.
  */
 export const LINKABLE = {
+  studyTopic: { table: 'studyTopics', label: 'Assunto do Mapa de Estudos', plural: 'Mapa de Estudos', title: (r: Rec) => str(r.title), path: (id: Id) => `/academia/mapa/${id}` },
   discoveryTopic: { table: 'discoveryTopics', label: 'Tema do Discovery', plural: 'Temas', title: (r: Rec) => str(r.title), path: (id: Id) => `/discovery/tema/${id}` },
   creativeExercise: { table: 'creativeExercises', label: 'Exercício', plural: 'Exercícios', title: (r: Rec) => str(r.name), path: (id: Id) => `/laboratorio/exercicio/${id}` },
   visualEntry: { table: 'visualEntries', label: 'Registro visual', plural: 'Diário Visual', title: (r: Rec) => str(r.title), path: (id: Id) => `/diario/${id}` },
@@ -29,20 +30,29 @@ export interface LinkedItem {
   path: string
 }
 
-export async function link(a: { type: EntityType; id: Id }, b: { type: EntityType; id: Id }): Promise<void> {
+export async function link(a: { type: EntityType; id: Id }, b: { type: EntityType; id: Id }, database: PrismaDB = db): Promise<void> {
   if (a.type === b.type && a.id === b.id) return
   await guard('salvar', async () => {
-    const existing = await findRelation(a, b)
+    const existing = await findRelation(a, b, database)
     if (existing) return
     const now = nowIso()
-    await db.relations.add({ id: newId(), createdAt: now, updatedAt: now, fromType: a.type, fromId: a.id, toType: b.type, toId: b.id })
+    await database.relations.add({ id: newId(), createdAt: now, updatedAt: now, fromType: a.type, fromId: a.id, toType: b.type, toId: b.id })
   })
 }
 
-async function findRelation(a: { type: EntityType; id: Id }, b: { type: EntityType; id: Id }): Promise<Relation | undefined> {
-  const forward = await db.relations.where('[fromType+fromId]').equals([a.type, a.id]).filter((r) => r.toType === b.type && r.toId === b.id).first()
+async function findRelation(a: { type: EntityType; id: Id }, b: { type: EntityType; id: Id }, database: PrismaDB = db): Promise<Relation | undefined> {
+  const forward = await database.relations.where('[fromType+fromId]').equals([a.type, a.id]).filter((r) => r.toType === b.type && r.toId === b.id).first()
   if (forward) return forward
-  return db.relations.where('[fromType+fromId]').equals([b.type, b.id]).filter((r) => r.toType === a.type && r.toId === a.id).first()
+  return database.relations.where('[fromType+fromId]').equals([b.type, b.id]).filter((r) => r.toType === a.type && r.toId === a.id).first()
+}
+
+/** Ids de um tipo ligados a um registro, nos dois sentidos. */
+export async function relatedIds(type: EntityType, id: Id, targetType: EntityType, database: PrismaDB = db): Promise<Id[]> {
+  const [out, inc] = await Promise.all([
+    database.relations.where('[fromType+fromId]').equals([type, id]).filter((r) => r.toType === targetType).toArray(),
+    database.relations.where('[toType+toId]').equals([type, id]).filter((r) => r.fromType === targetType).toArray(),
+  ])
+  return [...new Set([...out.map((r) => r.toId), ...inc.map((r) => r.fromId)])]
 }
 
 export async function unlink(relationId: Id) {

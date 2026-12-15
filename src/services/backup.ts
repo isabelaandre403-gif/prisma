@@ -285,6 +285,7 @@ export function summarize(parsed: ParsedBackup) {
   const libraryCount = (t: string) => (parsed.records[t] ?? []).filter((r) => r.origin === 'propria').length
   return [
     { label: 'Academia', count: ['institutions', 'courses', 'subjects', 'academicTasks', 'studyPlans', 'studySessions', 'exams'].reduce((a, t) => a + c(t), 0) },
+    { label: 'Mapa de Estudos (assuntos no quadro e próprios)', count: (parsed.records.studyTopics ?? []).filter((r) => r.stage || r.origin === 'propria').length },
     { label: 'Discovery (anotações e temas próprios)', count: c('discoveryNotes') + libraryCount('discoveryTopics') },
     { label: 'Laboratório (respostas e exercícios próprios)', count: c('exerciseAttempts') + libraryCount('creativeExercises') },
     { label: 'Diário Visual', count: c('visualEntries') },
@@ -302,6 +303,8 @@ export type RestoreMode = 'substituir' | 'mesclar'
 
 /** Campos que guardam ids de temas e exercícios da biblioteca. */
 const REFERENCES_TO_LIBRARY: Record<string, string[]> = {
+  studySessions: ['studyTopicId'],
+  academicTasks: ['studyTopicId'],
   discoverySessions: ['topicId'],
   discoveryNotes: ['topicId'],
   exerciseAttempts: ['exerciseId'],
@@ -345,11 +348,27 @@ export async function restoreBackup(parsed: ParsedBackup, mode: RestoreMode, dat
           return true
         })
       }
+      // Assuntos do Mapa da biblioteca guardam o progresso da usuária: em vez de
+      // descartar o do backup, ele passa a usar o id local e vale o mais recente.
+      // Se o assunto local nunca foi mexido (só veio da biblioteca), vale o do backup.
+      const forcePut = new Set<string>()
+      {
+        const local = await database.studyTopics.where('origin').equals('biblioteca').toArray()
+        const byKey = new Map(local.map((r) => [r.libraryKey, r]))
+        records.studyTopics = (records.studyTopics ?? []).map((r) => {
+          const mine = r.libraryKey ? byKey.get(r.libraryKey as string) : undefined
+          if (!mine) return r
+          if (mine.updatedAt === mine.createdAt) forcePut.add(mine.id)
+          if (mine.id === r.id) return r
+          remap.set(r.id as Id, mine.id)
+          return { ...r, id: mine.id }
+        })
+      }
       const fix = (id: unknown) => (typeof id === 'string' && remap.has(id) ? remap.get(id)! : id)
       for (const [name, fields] of Object.entries(REFERENCES_TO_LIBRARY)) {
         records[name] = (records[name] ?? []).map((r) => {
           const copy = { ...r }
-          for (const f of fields) copy[f] = fix(copy[f])
+          for (const f of fields) if (f in copy) copy[f] = fix(copy[f])
           return copy
         })
       }
@@ -362,7 +381,7 @@ export async function restoreBackup(parsed: ParsedBackup, mode: RestoreMode, dat
         const existing = await table.bulkGet(incoming.map((r) => r.id as string))
         const toPut = incoming.filter((r, i) => {
           const cur = existing[i] as { updatedAt?: string } | undefined
-          return !cur || String(r.updatedAt ?? '') > String(cur.updatedAt ?? '')
+          return !cur || (name === 'studyTopics' && forcePut.has(r.id as string)) || String(r.updatedAt ?? '') > String(cur.updatedAt ?? '')
         })
         if (toPut.length) await table.bulkPut(toPut)
       }

@@ -13,6 +13,7 @@ export const repositories = {
   studyPlans: createRepository(db.studyPlans),
   studySessions: createRepository(db.studySessions),
   exams: createRepository(db.exams),
+  studyTopics: createRepository(db.studyTopics),
 
   discoveryTopics: createRepository(db.discoveryTopics),
   discoverySessions: createRepository(db.discoverySessions),

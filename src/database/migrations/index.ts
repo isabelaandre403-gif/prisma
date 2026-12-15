@@ -84,6 +84,16 @@ export const migrations: Migration[] = [
       resumes: `${base}, objective`,
     },
   },
+  {
+    version: 3,
+    description: 'Mapa de Estudos: assuntos e vínculo com sessões e atividades da Academia',
+    stores: {
+      studyTopics: `${base}, &libraryKey, origin, area, stage, priority`,
+      // Mesmos índices da versão 1, mais o assunto do Mapa.
+      studySessions: `${base}, subjectId, date, studyTopicId`,
+      academicTasks: `${base}, subjectId, kind, dueDate, done, studyTopicId`,
+    },
+  },
 ]
 
 export const CURRENT_SCHEMA_VERSION = migrations[migrations.length - 1]!.version
