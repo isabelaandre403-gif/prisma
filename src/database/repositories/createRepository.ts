@@ -31,15 +31,18 @@ export function createRepository<T extends BaseRecord>(table: EntityTable<T, 'id
     },
 
     async update(id: Id, patch: Partial<NewRecord<T>>): Promise<T> {
-      return guard('salvar', async () => {
-        const current = await table.get(id as never)
-        if (!current) {
-          throw new DatabaseError('O registro não foi encontrado. Ele pode ter sido excluído.', null)
-        }
-        const next = { ...current, ...patch, id, createdAt: current.createdAt, updatedAt: nowIso() } as T
-        await table.put(next as never)
-        return next
-      })
+      // Leitura e gravação na mesma transação: nenhuma outra gravação entra no meio.
+      return guard('salvar', () =>
+        table.db.transaction('rw', table, async () => {
+          const current = await table.get(id as never)
+          if (!current) {
+            throw new DatabaseError('O registro não foi encontrado. Ele pode ter sido excluído.', null)
+          }
+          const next = { ...current, ...patch, id, createdAt: current.createdAt, updatedAt: nowIso() } as T
+          await table.put(next as never)
+          return next
+        }),
+      )
     },
 
     remove(id: Id) {

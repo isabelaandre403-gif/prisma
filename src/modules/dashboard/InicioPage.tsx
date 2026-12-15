@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Aperture, BookPlus, ListPlus, Play } from 'lucide-react'
+import { Aperture, BookPlus, ListPlus } from 'lucide-react'
 import { db } from '@/database/db'
 import { NAV_ITEMS } from '@/app/router/navigation'
 import { SpectrumRule, Wordmark } from '@/components/ui/Spectrum'
@@ -12,7 +12,8 @@ import { ensureWeeklyTopic } from '@/services/discovery'
 import { NATURE_LABEL } from '@/services/portfolio'
 import { taskKindLabel, sortTasks } from '@/modules/academia/data'
 import { addDays, daysBetween, formatDay, formatLongDate, formatMinutes, greetingFor, startOfWeekIso, toIsoDay } from '@/utils/dates'
-import type { MediaAsset } from '@/types/entities'
+import type { MediaAsset, StudyTopic } from '@/types/entities'
+import { StudyTimer } from '@/modules/academia/StudyTimer'
 
 export function InicioPage() {
   const [weeklyReady, setWeeklyReady] = useState(false)
@@ -28,7 +29,7 @@ export function InicioPage() {
   const weekStart = startOfWeekIso(now)
 
   const data = useLiveQuery(async () => {
-    const [profile, sessions, tasks, exams, plans, projects, attempts, exercises, entries, refs, subjects] = await Promise.all([
+    const [profile, sessions, tasks, exams, plans, projects, attempts, exercises, entries, refs, subjects, studying, toReview, onBoard] = await Promise.all([
       db.careerProfile.toArray(),
       db.studySessions.where('date').aboveOrEqual(weekStart).toArray(),
       db.academicTasks.filter((t) => !t.done).toArray(),
@@ -40,6 +41,9 @@ export function InicioPage() {
       db.visualEntries.orderBy('date').reverse().limit(4).toArray(),
       db.references.orderBy('createdAt').reverse().limit(3).toArray(),
       db.subjects.toArray(),
+      db.studyTopics.where('stage').equals('estudando').toArray(),
+      db.studyTopics.where('stage').equals('revisar').toArray(),
+      db.studyTopics.where('stage').above('').count(),
     ])
     const covers = await db.mediaAssets.bulkGet(entries.map((e) => e.mediaIds[0]).filter(Boolean) as string[])
     const exById = new Map(exercises.map((e) => [e.id, e]))
@@ -62,7 +66,10 @@ export function InicioPage() {
       entries,
       covers: new Map(covers.filter((c): c is MediaAsset => Boolean(c)).map((c) => [c.id, c])),
       refs,
-      isEmpty: !profile.length && !tasks.length && !projects.length && !attempts.length && !entries.length && !refs.length && !subjects.length,
+      studying: studying.sort(byStageDate).slice(0, 5),
+      toReview: toReview.sort(byStageDate).slice(0, 5),
+      toReviewTotal: toReview.length,
+      isEmpty: !onBoard && !profile.length && !tasks.length && !projects.length && !attempts.length && !entries.length && !refs.length && !subjects.length,
     }
   }, [weekStart, today])
 
@@ -82,11 +89,14 @@ export function InicioPage() {
       </header>
 
       <nav aria-label="Atalhos" className="-mx-5 mb-8 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
-        <Shortcut to="/academia?aba=estudo" icon={<Play />} label="Estudar agora" />
         <Shortcut to="/diario?novo=1" icon={<Aperture />} label="Registrar observação" />
         <Shortcut to="/academia" icon={<ListPlus />} label="Ver agenda" />
         <Shortcut to="/repertorio?novo=1" icon={<BookPlus />} label="Nova referência" />
       </nav>
+
+      <section aria-label="Estudar agora" className="mb-8">
+        <StudyTimer />
+      </section>
 
       {weeklyReady && <WeeklyTopic compact />}
 
@@ -96,6 +106,18 @@ export function InicioPage() {
             <p className="font-display text-2xl">{data.minutes ? formatMinutes(data.minutes) : 'Nenhuma sessão ainda'}</p>
             <p className="text-sm text-muted">desde segunda-feira</p>
           </Block>
+
+          {data.studying.length > 0 && (
+            <Block title="Estudando agora" to="/academia?aba=mapa&etapa=estudando">
+              <TopicRows topics={data.studying} />
+            </Block>
+          )}
+
+          {data.toReview.length > 0 && (
+            <Block title={`Preciso revisar${data.toReviewTotal > data.toReview.length ? ` (${data.toReviewTotal})` : ''}`} to="/academia?aba=mapa&etapa=revisar">
+              <TopicRows topics={data.toReview} />
+            </Block>
+          )}
 
           {(data.priorities.length > 0 || data.planPriorities.length > 0) && (
             <Block title="Prioridades atuais" to="/academia">
@@ -208,6 +230,21 @@ export function InicioPage() {
         </section>
       )}
     </>
+  )
+}
+
+/** Mais recentes na etapa primeiro. */
+const byStageDate = (a: StudyTopic, b: StudyTopic) => (b.stageAt ?? b.updatedAt).localeCompare(a.stageAt ?? a.updatedAt)
+
+function TopicRows({ topics }: { topics: StudyTopic[] }) {
+  return (
+    <RowList>
+      {topics.map((t) => (
+        <li key={t.id}>
+          <ListRow to={`/academia/mapa/${t.id}`} title={t.title} meta={t.area} />
+        </li>
+      ))}
+    </RowList>
   )
 }
 

@@ -8,12 +8,12 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { ListRow, RowList } from '@/components/ui/Collection'
 import { Section } from '@/components/layout/PageHeader'
 import { formatDay, formatMinutes, startOfMonthIso, startOfWeekIso, toIsoDay, addDays } from '@/utils/dates'
-import { useStudyTopicNames, useSubjectNames, useSubjectOptions } from '../hooks'
+import { useStudyTopicNames, useSubjectNames } from '../hooks'
 import { StudyTimer } from '../StudyTimer'
+import { sessionTimeLabel } from '@/services/studyTimer'
 import { SessionSheet } from '../SessionSheet'
 
 export function EstudoTab() {
-  const subjectOptions = useSubjectOptions()
   const names = useSubjectNames()
   const topicNames = useStudyTopicNames()
   const [form, setForm] = useState<{ record?: Partial<StudySession> & { id?: string } } | null>(null)
@@ -35,7 +35,7 @@ export function EstudoTab() {
 
   return (
     <div className="flex flex-col gap-2">
-      <StudyTimer subjectOptions={subjectOptions} onFinish={(r) => setForm({ record: { ...r, date: toIsoDay(new Date()) } })} />
+      <StudyTimer />
 
       <dl className="grid grid-cols-2 gap-3 py-4">
         <div className="rounded-lg bg-surface p-4">
@@ -91,7 +91,7 @@ export function EstudoTab() {
                         ? topicNames.get(s.studyTopicId)
                         : 'Estudo livre'
                   }
-                  meta={[s.subjectId && s.studyTopicId ? topicNames.get(s.studyTopicId) : undefined, s.notes].filter(Boolean).join(' · ') || undefined}
+                  meta={[s.subjectId && s.studyTopicId ? topicNames.get(s.studyTopicId) : undefined, sessionTimeLabel(s), s.notes].filter(Boolean).join(' · ') || undefined}
                   trailing={
                     <span className="text-right">
                       <span className="block text-ink tabular-nums">{formatMinutes(s.minutes)}</span>

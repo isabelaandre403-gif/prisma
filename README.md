@@ -110,6 +110,15 @@ Em **Academia > Mapa de Estudos**, a versão digital do mural de cartolinas, com
 - **Página do assunto:** todos os campos do cartão, diário de estudo (o que estudei, aulas, dúvidas), sessões com cronômetro, leituras e materiais, confirmação de domínio, ligações e histórico de movimentações.
 - **Integrações:** desafio prático no Laboratório, projeto no Portfólio, "Adicionar ao Mapa de Estudos" no Discovery e números reais na Evolução.
 
+## Cronômetro de estudo
+
+No Início, em **Academia > Estudo** e na página de cada assunto do Mapa.
+
+- Escolha um assunto do Mapa de Estudos ou uma disciplina (ou estudo livre) e toque em **Começar**.
+- **Pausar** e **Continuar**: o tempo pausado não conta. O cronômetro continua com o app fechado ou depois de recarregar.
+- **Encerrar** grava a sessão na hora, com dia, horário de início e fim, pausas e tempo efetivo. O formulário que abre depois serve só para anotar o que estudou ou ajustar; fechar sem salvar não apaga a sessão.
+- O cronômetro em andamento entra no backup.
+
 ## Banco local
 
 - IndexedDB, acessado com Dexie. Nome do banco: `prisma`.

@@ -1,4 +1,4 @@
-import { useEffect, useId, type ReactNode } from 'react'
+import { useId, useLayoutEffect, type ReactNode } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Field, Input, Select, TextArea } from '@/components/ui/Field'
@@ -57,8 +57,10 @@ export function EntityFormSheet({
 
   // Recarrega os valores só ao abrir (ou ao trocar de registro), nunca
   // enquanto a usuária digita, mesmo que a tela de trás se atualize.
+  // useLayoutEffect: a recarga acontece antes de a tela aparecer, para não
+  // apagar o que for digitado logo no primeiro instante.
   const recordId = (record as { id?: string } | undefined)?.id
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (open) reset(toFormValues(fields, record))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, recordId])

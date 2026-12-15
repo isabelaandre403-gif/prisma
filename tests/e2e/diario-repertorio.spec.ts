@@ -93,6 +93,8 @@ test('Repertório: referência, favorito, coleção e relação com o Diário', 
   await page.getByRole('button', { name: 'Nova coleção' }).click()
   await page.getByRole('dialog').getByLabel('Nome da coleção').fill('Clássicos')
   await page.getByRole('dialog').getByRole('button', { name: 'Criar' }).click()
+  // Espera a gravação terminar antes de sair da tela.
+  await expect(page.getByText('Coleção criada.')).toBeVisible()
 
   await page.goto('./#/repertorio')
   await page.getByRole('link', { name: /Think Small/ }).click()

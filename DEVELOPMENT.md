@@ -2,7 +2,7 @@
 
 ## Etapa atual
 
-**Atualização "Mapa de Estudos" concluída em 15/12/2026** (versão 0.2.0, banco versão 3). Antes dela, a Etapa 5 (backup e exportação) foi concluída em 12/12/2026. Hospedagem definida: GitHub Pages, com publicação automática. Pendentes: Etapa 4 (integrações mais profundas), Etapa 6 (testes no aparelho real) e Etapa 7 (finalização).
+**Fase 1 da auditoria (correções e estabilização) concluída em 15/12/2026** (versão 0.2.1, banco versão 3, sem migração). A auditoria completa e o plano em 11 fases estão no documento "Auditoria do PRISMA". Decisões de 15/12/2026: o app não pode ter custo nenhum; sincronização futura pelo Google Drive de cada pessoa; IA só pelo caminho "Copiar para sua IA" (sem chave de API). Próxima: fase 2 (modelo de dados com Áreas e Trilhas), que depende de confirmar o fim da regra "nada de login".
 
 ## Etapa 1 — Análise e planejamento (concluída em 11/12/2026)
 
@@ -129,6 +129,24 @@ Versão digital do mural físico de seis cartolinas, dentro de Academia (aba "Ma
 
 ### Ainda não testado em aparelho real
 - Arrastar e soltar com mouse no Windows e a navegação por etapas no Android.
+
+## Fase 1 da auditoria — Correções e estabilização (concluída em 15/12/2026)
+
+### Problemas encontrados na auditoria e corrigidos
+- **Cronômetro perdia a sessão:** o tempo era apagado antes de a sessão ser salva; fechar o formulário sem salvar perdia tudo. Agora `finishTimer` (`src/services/studyTimer.ts`) grava a sessão no banco e só depois apaga o cronômetro. Se a gravação falhar, o cronômetro continua. O formulário que abre depois ("Sessão registrada") só complementa.
+- **Sem pausa:** o cronômetro agora pausa e continua. As pausas ficam guardadas e não contam no tempo.
+- **Sem horários:** a sessão guarda `startedAt`, `endedAt`, `activeSeconds`, `pauses` e `origin` (`cronometro` ou `manual`). Campos opcionais, sem mudança de índice: sem migração. Sessões antigas continuam válidas. O dia da sessão é o do início.
+- **Cronômetro fora do backup:** o cronômetro em andamento vai no ZIP (em `configuracoes.json`, chave `cronometroEmAndamento`) e volta ao restaurar. Substituir: vale o do backup. Mesclar: só entra se não houver um rodando no aparelho.
+- **Escolha do assunto:** o cronômetro da Academia e do Início deixa escolher um assunto do Mapa de Estudos ou uma disciplina, sem digitar de novo.
+- **Início:** cronômetro no lugar do atalho "Estudar agora"; blocos "Estudando agora" e "Preciso revisar" do Mapa.
+- **Formulários apagavam o que era digitado no primeiro instante:** a recarga dos valores ao abrir passou a `useLayoutEffect`. Era a causa das falhas do teste do Repertório.
+- **Gravações fora de transação:** `createRepository.update`, `addLogEntry` e `removeLogEntry` agora leem e gravam numa transação só.
+- Teste do Repertório agora espera o aviso de "Coleção criada" antes de navegar.
+
+### Testes
+- `npm test`: 73 testes (14 novos em `tests/unit/study-timer.test.ts`: pausas, sessão gerada, meia-noite, menos de 1 minuto, gravar antes de apagar, falha na gravação, backup do cronômetro).
+- `npm run test:e2e`: 23 cenários × celular e desktop = 45 passando + 1 pulado. Novo: `tests/e2e/cronometro.spec.ts` (assunto do quadro no Início, pausa que sobrevive a recarregar, encerrar e fechar sem perder a sessão).
+- `npm run build` sem erros.
 
 ## Decisões técnicas
 

@@ -39,6 +39,7 @@ import { NotFoundPage } from '@/app/router/NotFoundPage'
 import { exerciseFields } from '@/modules/laboratorio/fields'
 import { TaskList } from '../TaskList'
 import { StudyTimer } from '../StudyTimer'
+import { sessionTimeLabel } from '@/services/studyTimer'
 import { SessionSheet } from '../SessionSheet'
 import { sortTasks } from '../data'
 import { useTaskFields } from '../hooks'
@@ -172,14 +173,17 @@ export function StudyTopicPage() {
       <StudyLogSection topic={topic} />
 
       <Section title="Sessões de estudo" aside={<span className="text-sm text-muted">{minutes ? `${formatMinutes(minutes)} registrados` : ''}</span>}>
-        <StudyTimer topic={{ id: topic.id, title: topic.title }} onFinish={(r) => setSession({ ...r, date: toIsoDay(new Date()) })} />
+        <StudyTimer topic={{ id: topic.id, title: topic.title }} />
         {sessions.length > 0 && (
           <ul className="mt-3 flex flex-col divide-y divide-line border-y border-line">
             {sessions.map((s) => (
               <li key={s.id}>
                 <button className="flex w-full items-center gap-3 py-3 text-left" onClick={() => setSession(s)}>
                   <span className="min-w-0 flex-1">
-                    <span className="block">{formatDay(s.date)}</span>
+                    <span className="block">
+                      {formatDay(s.date)}
+                      {sessionTimeLabel(s) && <span className="text-sm text-muted"> · {sessionTimeLabel(s)}</span>}
+                    </span>
                     {s.notes && <span className="block text-sm text-muted">{s.notes}</span>}
                   </span>
                   <span className="text-sm tabular-nums">{formatMinutes(s.minutes)}</span>
