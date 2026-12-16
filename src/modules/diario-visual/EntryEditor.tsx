@@ -19,7 +19,7 @@ export const GUIDING_QUESTIONS = [
   'O que essa imagem comunica?',
   'Que sensação esse ambiente transmite?',
   'Quais elementos visuais se destacam?',
-  'Existe alguma relação com publicidade, design ou comportamento?',
+  'Existe alguma relação com algo que você está estudando?',
   'Como essa observação poderia se transformar em uma ideia?',
 ]
 

@@ -2,13 +2,13 @@
 
 ## Etapa atual
 
-**Fase 3 da auditoria (Calendário e integração) concluída em 16/12/2026** (versão 0.4.0, banco versão 5). Antes dela: fase 1 (cronômetro e estabilização) e fase 2 (áreas, trilhas e relacionamentos), em 15/12/2026.
+**Fase 4 da auditoria (app para qualquer área) concluída em 16/12/2026** (versão 0.5.0, banco versão 5). Antes dela: fase 3 (Calendário), em 16/12/2026; fases 1 e 2, em 15/12/2026.
 
 Plano das fases (auditoria de 15/12/2026): 1 correções; 2 modelo de dados com áreas; 3 integração Academia, Quadro, Calendário e Cronômetro; 4 app para qualquer área; 5 Caderno; 6 contas, sincronização e IA sem custo; 7 Testes de Conhecimento; 8 Evolução, Discovery e Repertório; 9 Laboratório e Projetos; 10 Currículo; 11 refinamento.
 
 Decisões de 15/12/2026: custo zero; sincronização futura pelo Google Drive de cada pessoa, com login pela conta Google; IA só pelo caminho "Copiar para sua IA"; Minha Parede removida; biblioteca de Marketing como pacote opcional; Diário Visual vai virar um tipo de nota do Caderno (fase 5).
 
-**Próxima: fase 4** (app para qualquer área: primeiro uso, bibliotecas do Discovery e do Laboratório por área, textos neutros).
+**Próxima: fase 5** (Caderno: notas de estudo, com o Diário Visual virando um tipo de nota).
 
 ## Etapa 1 — Análise e planejamento (concluída em 11/12/2026)
 
@@ -154,6 +154,24 @@ Versão digital do mural físico de seis cartolinas, dentro de Academia (aba "Ma
 - `npm run test:e2e`: 23 cenários × celular e desktop = 45 passando + 1 pulado. Novo: `tests/e2e/cronometro.spec.ts` (assunto do quadro no Início, pausa que sobrevive a recarregar, encerrar e fechar sem perder a sessão).
 - `npm run build` sem erros.
 
+## Fase 4 da auditoria — App para qualquer área (concluída em 16/12/2026)
+
+### Feito e verificado
+- **Primeiros passos** (`src/services/onboarding.ts`, `src/modules/dashboard/BoasVindasPage.tsx`, rota `/boas-vindas`): cartão "Comece por aqui" no Início só quando o aparelho não tem nada cadastrado e a pessoa ainda não concluiu nem dispensou. A página pede nome (opcional), áreas de interesse (21 sugestões de nomes ou texto livre; nomes repetidos não duplicam) e conteúdos prontos opcionais. Ao concluir, leva ao Quadro. Também abre por Configurações > Preferências.
+- **Preferências novas:** `onboardingDone`, `userName` (saudação do Início; vazio usa o perfil da Carreira, como antes; editável em Configurações) e `labPacks`.
+- **Laboratório em pacotes** (`EXERCISE_PACKS`, `exercisePackOf` em `src/data/exercises/index.ts`): "Estudo ativo" (novo, 10 exercícios em `estudo.ts`) e "Criatividade e resolução de problemas" (11 dos antigos) vêm por padrão; "Comunicação, publicidade e marca" (24 dos antigos) é opcional, com "Adicionar pacote" na tela. Pacotes ativos = os escolhidos + os que já têm exercício no banco, então quem já usava o app não perde nenhum exercício nem resposta, sem precisar de migração. Pacotes só acrescentam; nada é apagado.
+- **Estudo ativo:** os textos não citam autores, estudos nem fontes; descrevem o que fazer e por quê em termos gerais. Nova habilidade "Compreensão".
+- **Textos neutros:** Laboratório ("Laboratório Criativo" virou "Laboratório"), Repertório (categorias começam por livro, artigo, vídeo, aula, podcast; novas: aula ou curso, podcast, documentário, música, pessoa ou instituição, site ou ferramenta; nenhuma categoria antiga foi removida), Discovery ("Possíveis aplicações"), Portfólio, Carreira (categoria "Técnicas da área"; nenhuma removida), Evolução, Diário Visual e navegação. O filtro de categorias do Laboratório mostra só as que existem no aparelho.
+
+### Testes
+- `npm test`: 106 testes (novos: pacotes do Laboratório, instalação nova × banco antigo, primeiros passos).
+- `npm run test:e2e`: 28 cenários × celular e desktop = 55 passando + 1 pulado. Novo: `tests/e2e/boas-vindas.spec.ts`.
+- `npm run build` sem erros. Telas conferidas em 1280 × 800 e Pixel 7.
+
+### Observações
+- O conteúdo do Discovery não mudou: 64 temas em 32 áreas, dos quais 8 de Marketing, Publicidade, Branding e Consumo. O campo "aplicações" desses temas ainda fala de criação e comunicação; o rótulo ficou neutro.
+- Currículo: os objetivos sugeridos ainda são de Comunicação e Marketing. Ficam para a fase 10 (Currículo).
+
 ## Fase 3 da auditoria — Calendário e integração (concluída em 16/12/2026)
 
 ### Feito e verificado
@@ -231,6 +249,7 @@ Versão digital do mural físico de seis cartolinas, dentro de Academia (aba "Ma
 | Trilhas na mesma tabela das formações (`courses.kind`) | Mesmo formato (nome, situação, datas, área); evita tabela nova e migração de dados. |
 | Subtemas e conteúdos de disciplina como assuntos | Cada um tem etapa, sessões e anotações próprias, e nada fica cadastrado em dois lugares. |
 | Cópia de segurança em banco separado antes de atualizar | A atualização do IndexedDB já é atômica; a cópia protege contra uma conversão que funcione de um jeito indesejado. |
+| Pacote ativo = escolhido ou já presente no banco | Quem já usava o app continua com tudo sem migração; instalações novas começam só com o que serve para qualquer área. |
 | Repetição guardada como regra (`repeat`, `until`) e exceções por dia (`doneDates`, `skipDates`) | Um compromisso diário não vira centenas de registros; editar vale para todos os dias e o backup continua pequeno. |
 | Reagendar um dia cria um compromisso avulso | O dia muda sem alterar a regra da repetição, e continua com o mesmo assunto. |
 | Quadro de Estudos com endereço próprio (`/quadro`) | É uma das áreas mais usadas; entra no menu principal. Os endereços antigos redirecionam. |

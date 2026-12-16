@@ -143,7 +143,7 @@ export function TopicPage() {
             </ul>
           )}
         </TopicSection>
-        <TopicSection title="Possíveis aplicações em publicidade, comunicação ou criação">{topic.applications.length > 0 && <BulletList items={topic.applications} />}</TopicSection>
+        <TopicSection title="Possíveis aplicações">{topic.applications.length > 0 && <BulletList items={topic.applications} />}</TopicSection>
         <TopicSection title="Sugestões de observação">
           {topic.observationIdeas.length > 0 && <BulletList items={topic.observationIdeas} />}
           <Button variant="secondary" size="sm" icon={<Aperture />} className="mt-4" onClick={() => navigate(`/diario?novo=1&tema=${topic.id}`)}>

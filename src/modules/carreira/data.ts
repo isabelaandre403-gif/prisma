@@ -3,7 +3,7 @@ import { repositories } from '@/database/repositories'
 import type { FieldDef } from '@/components/form/fields'
 import type { Experience, Id, PortfolioProject, Skill } from '@/types/entities'
 
-export const SKILL_CATEGORIES = ['Estratégia', 'Planejamento', 'Comunicação', 'Criatividade', 'Design', 'Marketing', 'Ferramentas', 'Pesquisa', 'Gestão', 'Outras']
+export const SKILL_CATEGORIES = ['Técnicas da área', 'Ferramentas', 'Pesquisa', 'Comunicação', 'Gestão', 'Estratégia', 'Planejamento', 'Criatividade', 'Design', 'Marketing', 'Outras']
 export const LANGUAGE_LEVELS = ['Básico', 'Intermediário', 'Avançado', 'Fluente', 'Nativo']
 export const BOND_TYPES = ['Estágio', 'CLT', 'PJ', 'Freelance', 'Voluntário', 'Iniciação científica', 'Monitoria', 'Projeto acadêmico', 'Empresa júnior', 'Outro']
 

@@ -337,7 +337,7 @@ function GoalsTab() {
           Nova meta
         </Button>
       </div>
-      {goals.length === 0 && <EmptyState title="Nenhuma meta">Se quiser, registre algo que deseja alcançar, como "montar o primeiro projeto de branding". Quando acontecer, marque como alcançada e ela entra na sua linha do tempo.</EmptyState>}
+      {goals.length === 0 && <EmptyState title="Nenhuma meta">Se quiser, registre algo que deseja alcançar, como "terminar o primeiro projeto prático da área". Quando acontecer, marque como alcançada e ela entra na sua linha do tempo.</EmptyState>}
       {open.length > 0 && (
         <ul className="flex flex-col divide-y divide-line border-y border-line">
           {open.map((g) => (

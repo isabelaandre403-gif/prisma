@@ -9,6 +9,6 @@ export const topicFields: FieldDef[] = [
   { name: 'whyInteresting', label: 'Por que é interessante', type: 'textarea', rows: 3 },
   { name: 'whatToInvestigate', label: 'O que investigar', type: 'list' },
   { name: 'connections', label: 'Relações com outras áreas', type: 'list' },
-  { name: 'applications', label: 'Aplicações em publicidade, comunicação ou criação', type: 'list' },
+  { name: 'applications', label: 'Possíveis aplicações', type: 'list' },
   { name: 'observationIdeas', label: 'Sugestões de observação', type: 'list' },
 ]

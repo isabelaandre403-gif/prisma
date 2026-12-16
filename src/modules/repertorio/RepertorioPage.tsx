@@ -22,21 +22,27 @@ import { cx } from '@/utils/cx'
 import { NotFoundPage } from '@/app/router/NotFoundPage'
 
 export const REFERENCE_CATEGORIES = [
-  'Campanha publicitária',
-  'Marca',
-  'Identidade visual',
-  'Fotografia',
-  'Filme',
-  'Série',
   'Livro',
   'Artigo',
   'Vídeo',
+  'Aula ou curso',
+  'Podcast',
+  'Filme',
+  'Série',
+  'Documentário',
+  'Fotografia',
   'Obra de arte',
+  'Música',
   'Design',
   'Arquitetura',
+  'Campanha publicitária',
+  'Marca',
+  'Identidade visual',
   'Conceito',
   'Ideia',
   'Estudo de caso',
+  'Pessoa ou instituição',
+  'Site ou ferramenta',
   'Outro',
 ]
 
@@ -54,7 +60,7 @@ const referenceFields: FieldDef[] = [
 ]
 
 const collectionFields: FieldDef[] = [
-  { name: 'name', label: 'Nome da coleção', type: 'text', required: true, placeholder: 'Campanhas com humor' },
+  { name: 'name', label: 'Nome da coleção', type: 'text', required: true, placeholder: 'Leituras para as férias' },
   { name: 'description', label: 'Descrição', type: 'textarea', rows: 2 },
 ]
 
@@ -89,7 +95,7 @@ function RepertorioHome() {
     <>
       <PageHeader
         title="Repertório"
-        description="Sua biblioteca de referências: campanhas, marcas, livros, filmes, imagens e ideias."
+        description="Sua biblioteca de referências: livros, artigos, vídeos, filmes, obras, exemplos e ideias."
         action={
           <Button size="sm" icon={<Plus />} onClick={() => setCreating(true)}>
             Nova referência
@@ -138,7 +144,7 @@ function ReferenceList({ onCreate }: { onCreate: () => void }) {
   if (data.refs.length === 0)
     return (
       <EmptyState title="Nenhuma referência ainda" action={<Button icon={<Plus />} onClick={onCreate}>Adicionar referência</Button>}>
-        Guarde aqui campanhas, marcas, livros, filmes, fotografias e ideias que ampliam seu repertório. Anote o que chamou atenção e o que dá para aprender com cada uma.
+        Guarde aqui livros, artigos, vídeos, filmes, obras, exemplos e ideias que ampliam seu repertório. Anote o que chamou atenção e o que dá para aprender com cada uma.
       </EmptyState>
     )
 
@@ -210,7 +216,7 @@ export function ReferenceEditor({ open, onClose, reference, onSaved }: { open: b
       }}
       title={reference ? 'Editar referência' : 'Nova referência'}
       fields={referenceFields}
-      record={reference ?? { category: 'Campanha publicitária', tags: [] }}
+      record={reference ?? { category: 'Livro', tags: [] }}
       submitLabel={reference ? 'Salvar' : 'Adicionar'}
       successMessage={reference ? 'Referência salva.' : 'Referência adicionada.'}
       onSubmit={async (d) => {
@@ -367,7 +373,7 @@ function Collections() {
         </Button>
       </div>
       {cols.length === 0 ? (
-        <EmptyState title="Nenhuma coleção">Coleções agrupam referências por assunto, projeto ou estilo, por exemplo: "campanhas com humor" ou "tipografia brasileira".</EmptyState>
+        <EmptyState title="Nenhuma coleção">Coleções agrupam referências por assunto, projeto ou estilo, por exemplo: "física para ler nas férias" ou "tipografia brasileira".</EmptyState>
       ) : (
         <RowList>
           {cols.map((c) => (

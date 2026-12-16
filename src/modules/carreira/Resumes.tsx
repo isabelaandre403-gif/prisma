@@ -34,7 +34,7 @@ export function ResumeList() {
       </div>
       {resumes.length === 0 ? (
         <EmptyState title="Nenhum currículo ainda" action={<Button icon={<Plus />} onClick={() => setCreating(true)}>Montar currículo</Button>}>
-          Escolha um objetivo (marketing, branding, estágio…) e o PRISMA sugere quais experiências, projetos e competências destacar. Tudo vem do que você cadastrou; nada é inventado. Você revisa antes de exportar em PDF.
+          Escolha um objetivo (estágio, pesquisa, uma área de atuação…) e o PRISMA sugere quais experiências, projetos e competências destacar. Tudo vem do que você cadastrou; nada é inventado. Você revisa antes de exportar em PDF.
         </EmptyState>
       ) : (
         <RowList>

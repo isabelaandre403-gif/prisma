@@ -17,6 +17,12 @@ export const settingsSchema = {
   studyMapRemovedLibraryKeys: z.array(z.string()).default([]),
   /** Pacotes de assuntos prontos ativos no Quadro de Estudos (por exemplo, "marketing"). */
   studyLibraryPacks: z.array(z.string()).default([]),
+  /** Pacotes de exercícios do Laboratório escolhidos (os já presentes no banco valem sempre). */
+  labPacks: z.array(z.string()).default(['estudo', 'criatividade']),
+  /** Primeiros passos concluídos ou dispensados. */
+  onboardingDone: z.boolean().default(false),
+  /** Como a pessoa quer ser chamada no Início (opcional). */
+  userName: z.string().default(''),
 } as const
 
 export type SettingKey = keyof typeof settingsSchema

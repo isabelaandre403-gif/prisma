@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Aperture, BookPlus, CalendarDays } from 'lucide-react'
+import { Aperture, BookPlus, CalendarDays, Sparkles } from 'lucide-react'
 import { db } from '@/database/db'
 import { NAV_ITEMS } from '@/app/router/navigation'
 import { SpectrumRule, Wordmark } from '@/components/ui/Spectrum'
@@ -16,6 +16,9 @@ import type { MediaAsset, StudyEvent, StudyTopic } from '@/types/entities'
 import { StudyTimer } from '@/modules/academia/StudyTimer'
 import { EventFormSheet, OccurrenceRow, OccurrenceSheet, useEventNames } from '@/modules/calendario/components'
 import { loadOccurrences } from '@/services/calendar'
+import { dismissOnboarding, shouldShowOnboarding } from '@/services/onboarding'
+import { settingsRepository } from '@/database/repositories/settings'
+import { Button } from '@/components/ui/Button'
 
 export function InicioPage() {
   const [weeklyReady, setWeeklyReady] = useState(false)
@@ -31,6 +34,7 @@ export function InicioPage() {
   const weekStart = startOfWeekIso(now)
 
   const data = useLiveQuery(async () => {
+    const userName = await settingsRepository.get('userName')
     const [profile, sessions, tasks, exams, plans, projects, attempts, exercises, entries, refs, subjects, studying, toReview, onBoard] = await Promise.all([
       db.careerProfile.toArray(),
       db.studySessions.where('date').aboveOrEqual(weekStart).toArray(),
@@ -57,7 +61,7 @@ export function InicioPage() {
       .filter((x) => x.exercise)
     const currentPlan = plans.find((p) => p.periodStart && p.periodEnd && p.periodStart <= today && today <= p.periodEnd && p.priorities?.length)
     return {
-      firstName: profile[0]?.name?.split(' ')[0],
+      firstName: userName.split(' ')[0] || profile[0]?.name?.split(' ')[0],
       minutes: sessions.reduce((a, s) => a + s.minutes, 0),
       priorities: sortTasks(tasks.filter((t) => t.dueDate && t.dueDate <= addDays(today, 7))).slice(0, 5),
       subjectName: new Map(subjects.map((s) => [s.id, s.name])),
@@ -89,6 +93,8 @@ export function InicioPage() {
         </h1>
         <p className="mt-3 text-muted first-letter:uppercase">{formatLongDate(now)}</p>
       </header>
+
+      <OnboardingCard />
 
       <nav aria-label="Atalhos" className="-mx-5 mb-8 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
         <Shortcut to="/diario?novo=1" icon={<Aperture />} label="Registrar observação" />
@@ -311,6 +317,29 @@ function TodayInCalendar({ today }: { today: string }) {
       )}
       <OccurrenceSheet occurrence={open} onClose={() => setOpened(null)} onEdit={(e) => setForm(e)} />
       <EventFormSheet open={form !== null} onClose={() => setForm(null)} record={form ?? undefined} />
+    </section>
+  )
+}
+
+/** Cartão de primeiros passos: só num aparelho sem nada cadastrado, até concluir ou dispensar. */
+function OnboardingCard() {
+  const show = useLiveQuery(() => shouldShowOnboarding(), [])
+  if (!show) return null
+  return (
+    <section aria-labelledby="comece" className="mb-8 rounded-lg border border-accent/40 bg-accent-soft p-5">
+      <h2 id="comece" className="flex items-center gap-2 font-display text-xl">
+        <Sparkles className="size-5 text-accent" aria-hidden />
+        Comece por aqui
+      </h2>
+      <p className="mt-2 text-sm text-muted">Conte o que você quer estudar (qualquer área) e o PRISMA se organiza a partir disso. Leva um minuto.</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link to="/boas-vindas" className="inline-flex h-11 items-center rounded-full bg-accent px-5 font-medium text-accent-ink hover:brightness-110">
+          Primeiros passos
+        </Link>
+        <Button variant="ghost" onClick={() => void dismissOnboarding()}>
+          Agora não
+        </Button>
+      </div>
     </section>
   )
 }

@@ -1,4 +1,5 @@
 import type { Difficulty } from '@/types/entities'
+import { STUDY_EXERCISES } from './estudo'
 
 /** Exercício da biblioteca interna do Laboratório. Conteúdo do app, não da usuária. */
 export interface LibraryExercise {
@@ -16,6 +17,7 @@ export interface LibraryExercise {
 }
 
 export const EXERCISE_CATEGORIES = [
+  'Estudo ativo',
   'Criatividade',
   'Publicidade',
   'Branding',
@@ -35,7 +37,7 @@ export const EXERCISE_CATEGORIES = [
   'Pensamento crítico',
 ] as const
 
-export const SKILL_TYPES = ['Geração de ideias', 'Estratégia', 'Observação', 'Escrita', 'Linguagem visual', 'Análise'] as const
+export const SKILL_TYPES = ['Compreensão', 'Geração de ideias', 'Estratégia', 'Observação', 'Escrita', 'Linguagem visual', 'Análise'] as const
 
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   iniciante: 'Iniciante',
@@ -48,7 +50,7 @@ export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
  * de um exercício existente: ela liga o exercício às respostas da usuária.
  * Marcas fictícias são sempre identificadas como fictícias.
  */
-export const EXERCISE_LIBRARY: LibraryExercise[] = [
+const CREATIVE_EXERCISES: LibraryExercise[] = [
   // Criatividade
   {
     key: 'usos-alternativos',
@@ -65,7 +67,7 @@ export const EXERCISE_LIBRARY: LibraryExercise[] = [
       'Escreva sem julgar. Ideias absurdas valem.',
       'Quando travar, mude de categoria: brinquedo, ferramenta, arte, comunicação, moda.',
       'Ao final, marque as três ideias mais surpreendentes.',
-      'Escolha uma e descreva como ela viraria um produto ou uma ação de marca.',
+      'Escolha uma e descreva como ela viraria um produto, um serviço ou a solução de um problema real.',
     ],
     materials: ['Papel e caneta', 'Cronômetro'],
   },
@@ -715,3 +717,44 @@ export const EXERCISE_LIBRARY: LibraryExercise[] = [
     ],
   },
 ]
+
+/* ------------------------------------------------------------------ Pacotes */
+
+/**
+ * Pacotes de exercícios. "estudo" e "criatividade" vêm em toda instalação;
+ * "comunicacao" é opcional (quem já usava o app continua com ele, porque os
+ * exercícios já estão no banco). Os pacotes só acrescentam: nada é apagado.
+ */
+export const EXERCISE_PACKS = [
+  { id: 'estudo', name: 'Estudo ativo', description: 'Exercícios para qualquer matéria: explicar, perguntar, lembrar sem consultar, ligar ideias, resolver antes de olhar.', default: true },
+  { id: 'criatividade', name: 'Criatividade e resolução de problemas', description: 'Gerar ideias, observar, fotografar, redesenhar, entrevistar e chegar à causa de um problema.', default: true },
+  { id: 'comunicacao', name: 'Comunicação, publicidade e marca', description: 'Campanhas, branding, planejamento, direção de arte, redação, consumo e análise de cases.', default: false },
+] as const
+export type ExercisePackId = (typeof EXERCISE_PACKS)[number]['id']
+export const DEFAULT_EXERCISE_PACKS: ExercisePackId[] = EXERCISE_PACKS.filter((p) => p.default).map((p) => p.id)
+
+const CREATIVITY_KEYS = new Set([
+  'usos-alternativos',
+  'combinacao-forcada',
+  'objeto-tres-maneiras',
+  'luz-do-dia',
+  'redesenho-objeto-cotidiano',
+  'icones-sem-texto',
+  'roteiro-entrevista',
+  'narrativa-visual-sem-palavras',
+  'hierarquia-cartaz',
+  'cinco-porques',
+  'inverter-problema',
+])
+
+/** Pacote de cada exercício da biblioteca, pela chave. */
+export function exercisePackOf(key: string): ExercisePackId {
+  if (key.startsWith('estudo-')) return 'estudo'
+  return CREATIVITY_KEYS.has(key) ? 'criatividade' : 'comunicacao'
+}
+
+/**
+ * Para acrescentar exercícios, use chaves (key) inéditas. Nunca troque a chave
+ * de um exercício existente: ela liga o exercício às respostas da usuária.
+ */
+export const EXERCISE_LIBRARY: LibraryExercise[] = [...STUDY_EXERCISES, ...CREATIVE_EXERCISES]

@@ -329,7 +329,7 @@ function SkillsTab() {
         }
       >
         {data.skills.length === 0 ? (
-          <p className="text-sm text-muted">Organize suas habilidades por categoria: estratégia, planejamento, comunicação, criatividade, design, marketing, ferramentas, pesquisa e gestão.</p>
+          <p className="text-sm text-muted">Organize suas habilidades por categoria: técnicas da sua área, ferramentas, pesquisa, comunicação, gestão e outras.</p>
         ) : (
           <div className="flex flex-col gap-4">
             {categories

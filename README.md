@@ -45,7 +45,7 @@ src/
   database/       db.ts (Dexie), migrations/ (versões do banco), repositories/ (leitura e gravação), errors.ts
   services/       armazenamento persistente e espaço disponível
   hooks/ utils/ types/
-  data/           conteúdo offline: 64 temas do Discovery e 35 exercícios do Laboratório
+  data/           conteúdo offline: 64 temas do Discovery, 45 exercícios do Laboratório em 3 pacotes e o pacote de assuntos de Marketing
   styles/         tokens visuais e estilos globais
 public/icons/     ícones da PWA
 tests/unit/       Vitest
@@ -99,6 +99,14 @@ Cada `git push` para a branch `main` publica a nova versão. No celular, o PRISM
 ### Teste rápido sem publicar
 
 `npm run preview:rede` mostra o app pela rede Wi-Fi em `http://IP-DO-COMPUTADOR:4173`. Serve para olhar a interface, mas sem HTTPS o Chrome não instala nem ativa o modo offline, e os dados ficam separados dos do app publicado.
+
+## Primeiros passos
+
+Num aparelho sem nada cadastrado, o Início mostra o cartão **Comece por aqui**. Ele leva a **Primeiros passos** (`#/boas-vindas`): nome para a saudação (opcional), áreas de interesse (sugestões ou nomes livres) e conteúdos prontos opcionais. "Agora não" esconde o cartão. A mesma página abre a qualquer momento em Configurações > Preferências, sem apagar nada.
+
+## Laboratório
+
+Exercícios em pacotes. **Estudo ativo** (10 exercícios para qualquer matéria: explicar com palavras simples, perguntas de prova, lembrar sem consultar, mapa de conceitos, resolver antes de olhar e outros) e **Criatividade e resolução de problemas** (11) vêm em toda instalação. **Comunicação, publicidade e marca** (24) é opcional e entra com "Adicionar pacote", no fim da tela do Laboratório. Quem já usava o app continua com todos os exercícios que tinha.
 
 ## Áreas de interesse
 

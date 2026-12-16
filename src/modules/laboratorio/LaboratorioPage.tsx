@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Route, Routes, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Dices, Plus } from 'lucide-react'
+import { Dices, PackagePlus, Plus } from 'lucide-react'
 import { db } from '@/database/db'
 import { repositories } from '@/database/repositories'
 import type { CreativeExercise, Difficulty } from '@/types/entities'
-import { DIFFICULTY_LABEL, EXERCISE_CATEGORIES, SKILL_TYPES } from '@/data/exercises'
+import { DIFFICULTY_LABEL, EXERCISE_CATEGORIES, EXERCISE_LIBRARY, EXERCISE_PACKS, exercisePackOf, SKILL_TYPES } from '@/data/exercises'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Badge, FilterChips, ListRow, RowList, SearchInput } from '@/components/ui/Collection'
 import { Select } from '@/components/ui/Field'
@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/Button'
 import { EntityFormSheet } from '@/components/form/EntityForm'
 import { definedOnly } from '@/components/form/fields'
 import { useToast } from '@/components/feedback/ToastProvider'
-import { EXERCISE_STATUS_LABEL, exerciseStatus, syncExercises, type ExerciseStatus } from '@/services/laboratorio'
+import { activeExercisePacks, enableExercisePack, EXERCISE_STATUS_LABEL, exerciseStatus, syncExercises, type ExerciseStatus } from '@/services/laboratorio'
 import { ExercisePage } from './ExercisePage'
 import { exerciseFields } from './fields'
 
@@ -91,8 +91,8 @@ function LabHome() {
   return (
     <>
       <PageHeader
-        title="Laboratório Criativo"
-        description="Exercícios práticos de criação, estratégia e direção. Escolha um, faça e registre."
+        title="Laboratório"
+        description="Exercícios práticos para fixar, aplicar e criar a partir do que você estuda. Escolha um, faça e registre."
         action={
           <Button variant="secondary" size="sm" icon={<Plus />} onClick={() => setCreating(true)}>
             Exercício próprio
@@ -117,7 +117,7 @@ function LabHome() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Select aria-label="Categoria" value={category} onChange={(e) => setCategory(e.target.value)}>
               <option value="">Todas as categorias</option>
-              {[...new Set([...EXERCISE_CATEGORIES, ...data.exercises.map((e) => e.category)])].map((c) => (
+              {[...new Set([...EXERCISE_CATEGORIES, ...data.exercises.map((e) => e.category)])].filter((c) => data.exercises.some((e) => e.category === c)).map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </Select>
@@ -168,6 +168,7 @@ function LabHome() {
           )}
         </div>
       )}
+      {data && <ExercisePacks />}
       <EntityFormSheet
         open={creating}
         onClose={() => setCreating(false)}
@@ -188,5 +189,52 @@ function LabHome() {
         }}
       />
     </>
+  )
+}
+
+/** Pacotes de exercícios prontos que ainda não estão no Laboratório. */
+function ExercisePacks() {
+  const toast = useToast()
+  const [busy, setBusy] = useState<string | null>(null)
+  const active = useLiveQuery(() => activeExercisePacks(), [])
+  if (!active) return null
+  const available = EXERCISE_PACKS.filter((p) => !active.has(p.id))
+  if (!available.length) return null
+  return (
+    <section aria-label="Pacotes de exercícios" className="mt-8 rounded-lg border border-dashed border-line p-4">
+      <h2 className="font-medium">Pacotes de exercícios</h2>
+      <p className="text-sm text-muted">Opcionais. Os exercícios entram no Laboratório e nada do que você já fez muda.</p>
+      <ul className="mt-3 flex flex-col gap-3">
+        {available.map((p) => (
+          <li key={p.id} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="flex-1">
+              <p className="font-medium">
+                {p.name} <span className="text-sm font-normal text-muted">· {EXERCISE_LIBRARY.filter((e) => exercisePackOf(e.key) === p.id).length} exercícios</span>
+              </p>
+              <p className="text-sm text-muted">{p.description}</p>
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<PackagePlus />}
+              loading={busy === p.id}
+              onClick={async () => {
+                setBusy(p.id)
+                try {
+                  await enableExercisePack(p.id)
+                  toast.show({ message: `Pacote "${p.name}" adicionado ao Laboratório.` })
+                } catch {
+                  toast.show({ tone: 'erro', message: 'Não foi possível adicionar o pacote.' })
+                } finally {
+                  setBusy(null)
+                }
+              }}
+            >
+              Adicionar pacote
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

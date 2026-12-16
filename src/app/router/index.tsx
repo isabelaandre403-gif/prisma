@@ -1,6 +1,7 @@
 import { createHashRouter } from 'react-router-dom'
 import { AppShell } from '@/components/layout/AppShell'
 import { InicioPage } from '@/modules/dashboard/InicioPage'
+import { BoasVindasPage } from '@/modules/dashboard/BoasVindasPage'
 import { AcademiaPage } from '@/modules/academia/AcademiaPage'
 import { QuadroPage } from '@/modules/academia/QuadroPage'
 import { CalendarioPage } from '@/modules/calendario/CalendarioPage'
@@ -26,6 +27,7 @@ export const router = createHashRouter([
     errorElement: <RouteError />,
     children: [
       { index: true, element: <InicioPage /> },
+      { path: 'boas-vindas', element: <BoasVindasPage /> },
       { path: 'quadro/*', element: <QuadroPage /> },
       { path: 'calendario', element: <CalendarioPage /> },
       { path: 'academia/*', element: <AcademiaPage /> },

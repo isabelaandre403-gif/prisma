@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { Link } from 'react-router-dom'
+import { Field, Input } from '@/components/ui/Field'
 import { Moon, Sun } from 'lucide-react'
 import { db, type ContentTableName } from '@/database/db'
 import { settingsRepository } from '@/database/repositories'
@@ -114,8 +116,12 @@ function PreferencesSection() {
             Mostrar de novo
           </Button>
         )}
-        <p className="mt-5 font-medium">Nome na saudação</p>
-        <p className="mt-1 text-sm text-muted">O Início usa o primeiro nome do seu perfil na Carreira.</p>
+        <NameSetting />
+        <p className="mt-5 font-medium">Primeiros passos</p>
+        <p className="mt-1 text-sm text-muted">Escolher áreas de interesse e conteúdos prontos (assuntos e exercícios). Pode ser aberto a qualquer momento; nada do que já existe é apagado.</p>
+        <Link to="/boas-vindas" className="mt-3 inline-flex h-9 items-center rounded-full bg-raised px-4 text-sm hover:bg-line">
+          Abrir primeiros passos
+        </Link>
       </div>
     </Section>
   )
@@ -260,5 +266,30 @@ function AboutSection() {
       </dl>
       <p className="mt-5 text-sm text-muted">Observe. Investigue. Crie. Evolua.</p>
     </Section>
+  )
+}
+
+function NameSetting() {
+  const toast = useToast()
+  const saved = useLiveQuery(() => settingsRepository.get('userName'), [])
+  const [value, setValue] = useState<string | null>(null)
+  const current = value ?? saved ?? ''
+  return (
+    <form
+      className="mt-5"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        await settingsRepository.set('userName', current.replace(/\s+/g, ' ').trim())
+        setValue(null)
+        toast.show({ message: 'Nome salvo.' })
+      }}
+    >
+      <Field label="Nome na saudação" optional hint="Aparece no Início. Vazio: usa o primeiro nome do seu perfil na Carreira.">
+        {(props) => <Input {...props} value={current} onChange={(e) => setValue(e.target.value)} maxLength={60} autoComplete="given-name" />}
+      </Field>
+      <Button type="submit" variant="secondary" size="sm" className="mt-2" disabled={value === null || value === (saved ?? '')}>
+        Salvar nome
+      </Button>
+    </form>
   )
 }

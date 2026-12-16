@@ -65,7 +65,7 @@ export const NAV_ITEMS: NavItem[] = [
     path: '/laboratorio',
     icon: FlaskConical,
     primary: false,
-    summary: 'Exercícios práticos de criação, estratégia e direção.',
+    summary: 'Exercícios práticos para fixar, aplicar e criar a partir do que você estuda.',
   },
   {
     id: 'diario',
@@ -81,7 +81,7 @@ export const NAV_ITEMS: NavItem[] = [
     path: '/repertorio',
     icon: Library,
     primary: false,
-    summary: 'Sua biblioteca de campanhas, marcas, livros, filmes e ideias.',
+    summary: 'Sua biblioteca de referências: livros, artigos, filmes, obras, exemplos e ideias.',
   },
   {
     id: 'portfolio',
