@@ -64,7 +64,7 @@ test('Evolução: reflexão, meta e linha do tempo', async ({ page }) => {
 })
 
 test('Início mostra prioridades e estudo da semana', async ({ page }) => {
-  await page.goto('./#/academia')
+  await page.goto('./#/academia?aba=agenda')
   await page.getByRole('button', { name: 'Adicionar a primeira' }).click()
   const d = new Date()
   d.setDate(d.getDate() + 1)

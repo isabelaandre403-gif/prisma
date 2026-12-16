@@ -1,5 +1,7 @@
 import {
   Aperture,
+  CalendarDays,
+  SquareKanban,
   BriefcaseBusiness,
   Compass,
   FlaskConical,
@@ -26,19 +28,35 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { id: 'inicio', label: 'Início', path: '/', icon: House, primary: true, summary: 'Visão geral do que está em andamento.' },
   {
+    id: 'quadro',
+    label: 'Quadro',
+    path: '/quadro',
+    icon: SquareKanban,
+    primary: true,
+    summary: 'Quadro de Estudos: o que você quer aprender, está estudando, aplicando e revisando.',
+  },
+  {
+    id: 'calendario',
+    label: 'Calendário',
+    path: '/calendario',
+    icon: CalendarDays,
+    primary: true,
+    summary: 'Quando estudar cada assunto: dia, horário, duração e repetição.',
+  },
+  {
     id: 'academia',
     label: 'Academia',
     path: '/academia',
     icon: GraduationCap,
     primary: true,
-    summary: 'Formação, disciplinas, prazos, sessões de estudo e processos seletivos.',
+    summary: 'Áreas de interesse, formações e trilhas, disciplinas, atividades e sessões de estudo.',
   },
   {
     id: 'discovery',
     label: 'Discovery',
     path: '/discovery',
     icon: Compass,
-    primary: true,
+    primary: false,
     summary: 'Um tema novo por semana para investigar fora da rotina.',
   },
   {
@@ -46,7 +64,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'Laboratório',
     path: '/laboratorio',
     icon: FlaskConical,
-    primary: true,
+    primary: false,
     summary: 'Exercícios práticos de criação, estratégia e direção.',
   },
   {

@@ -6,9 +6,9 @@ async function moveCard(page: Page, postIt: string, stage: string) {
   await page.getByRole('dialog').getByRole('button', { name: new RegExp(`^\\d\\s?${stage}`) }).click()
 }
 
-test('Mapa de Estudos: biblioteca, cartões, movimentação, assunto e parede', async ({ page, isMobile }) => {
-  await page.goto('./#/academia?aba=mapa')
-  await expect(page.getByRole('tab', { name: 'Mapa de Estudos' })).toHaveAttribute('aria-selected', 'true')
+test('Quadro de Estudos: biblioteca, cartões, movimentação e assunto', async ({ page, isMobile }) => {
+  await page.goto('./#/quadro')
+  await expect(page.getByRole('heading', { level: 1, name: 'Quadro de Estudos' })).toBeVisible()
   await expect(page.getByText('O quadro está vazio.')).toBeVisible()
 
   // Biblioteca: instalação nova começa sem pacote; o de Marketing é opcional.
@@ -24,24 +24,24 @@ test('Mapa de Estudos: biblioteca, cartões, movimentação, assunto e parede', 
   await expect(page.getByText('"Análise SWOT" foi para Na fila.')).toBeVisible()
   await page.getByLabel('Buscar assunto ou palavra-chave').fill('')
 
-  // Assunto próprio, com subtemas e título curto para o post-it.
+  // Assunto próprio, com subtemas. Ao criar, o formulário mostra só o essencial.
   await page.getByRole('button', { name: 'Adicionar assunto', exact: true }).click()
   const form = page.getByRole('dialog')
   await form.getByRole('button', { name: 'Adicionar assunto' }).click()
   await expect(form.getByText('Preencha nome do assunto.')).toBeVisible()
   await form.getByLabel('Nome do assunto').fill('Storytelling para marcas')
-  await form.getByLabel('Título curto').fill('Story de marca')
+  await expect(form.getByLabel('Título curto')).toHaveCount(0)
   await form.getByLabel('Área de conhecimento').fill('Branding e Gestão de Marcas')
   await form.getByLabel('Subtemas').fill('Jornada do herói\nConflito e virada')
-  await form.getByLabel('Anotações pessoais').fill('Ver campanhas de bancos.')
+  await form.getByLabel('O que desejo aprender sobre esse assunto').fill('Estrutura de histórias para campanhas.')
   await form.getByRole('button', { name: 'Adicionar assunto' }).click()
   await expect(page.getByText('Assunto adicionado.')).toBeVisible()
 
   // Quadro: movimentação livre, inclusive voltando etapas.
   await page.getByRole('radio', { name: 'Quadro', exact: true }).click()
   await expect(page.getByText('2 assuntos no quadro')).toBeVisible()
-  await moveCard(page, 'Story de marca', 'Estudando agora')
-  await expect(page.getByText('"Story de marca" foi para Estudando agora.')).toBeVisible()
+  await moveCard(page, 'Storytelling para marcas', 'Estudando agora')
+  await expect(page.getByText('"Storytelling para marcas" foi para Estudando agora.')).toBeVisible()
   if (isMobile) await page.getByRole('tab', { name: /Na fila/ }).click() // no celular, uma etapa por vez
   await moveCard(page, 'Análise SWOT', 'Já aprendi')
   // Ir para "Já aprendi" pergunta as três condições, sem bloquear.
@@ -50,7 +50,7 @@ test('Mapa de Estudos: biblioteca, cartões, movimentação, assunto e parede', 
   await expect(page.getByText('"Análise SWOT" foi para Já aprendi.')).toBeVisible()
 
   // Página do assunto: subtemas, diário, sessão de estudo.
-  await page.goto('./#/academia?aba=mapa&vista=biblioteca')
+  await page.goto('./#/quadro?vista=biblioteca')
   await page.getByRole('link', { name: /Storytelling para marcas/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Storytelling para marcas' })).toBeVisible()
   // Subtemas viram assuntos próprios, listados na página.
@@ -79,27 +79,27 @@ test('Mapa de Estudos: biblioteca, cartões, movimentação, assunto e parede', 
   await page.getByRole('dialog').getByLabel('Desafio', { exact: true }).fill('Contar a história de uma marca local em 5 quadros')
   await page.getByRole('dialog').getByRole('button', { name: 'Criar desafio' }).click()
   await expect(page).toHaveURL(/laboratorio\/exercicio/)
-  await expect(page.getByRole('link', { name: /Assunto do Mapa de Estudos:\s*Storytelling para marcas/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Assunto do Quadro de Estudos:\s*Storytelling para marcas/ })).toBeVisible()
 
   // Portfólio: projeto ligado ao assunto; a classificação precisa ser escolhida.
-  await page.getByRole('link', { name: /Assunto do Mapa de Estudos:\s*Storytelling para marcas/ }).click()
+  await page.getByRole('link', { name: /Assunto do Quadro de Estudos:\s*Storytelling para marcas/ }).click()
   await page.getByRole('button', { name: 'Criar projeto de portfólio' }).click()
   const projectSheet = page.getByRole('dialog')
   await expect(projectSheet.getByRole('button', { name: 'Criar projeto' })).toBeDisabled()
   await projectSheet.getByLabel('Projeto acadêmico').check()
   await projectSheet.getByRole('button', { name: 'Criar projeto' }).click()
   await expect(page).toHaveURL(/#\/portfolio\//)
-  await expect(page.getByRole('link', { name: /Assunto do Mapa de Estudos:\s*Storytelling para marcas/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Assunto do Quadro de Estudos:\s*Storytelling para marcas/ })).toBeVisible()
 
   // Tudo continua depois de recarregar.
-  await page.goto('./#/academia?aba=mapa&etapa=estudando')
+  await page.goto('./#/quadro?etapa=estudando')
   await page.reload()
   await expect(page.getByRole('link', { name: /Storytelling para marcas/ })).toBeVisible()
   await expect(page.getByRole('radio', { name: 'Minha Parede' })).toHaveCount(0)
 
   // Evolução: dados reais. SWOT foi para "Já aprendi" sem confirmações, então não conta como dominado.
   await page.goto('./#/evolucao')
-  const mapa = page.getByRole('region', { name: /Mapa de Estudos/ })
+  const mapa = page.getByRole('region', { name: /Quadro de Estudos/ })
   await expect(mapa.getByText('Assuntos no quadro').locator('..')).toHaveText(/Assuntos no quadro\s*2\s*de/)
   await expect(mapa.getByText('Assuntos dominados').locator('..')).toHaveText(/Assuntos dominados\s*0\s*com/)
   await expect(mapa.getByText('Assuntos estudados').locator('..')).toHaveText(/Assuntos estudados\s*1\s*com/)
@@ -107,25 +107,25 @@ test('Mapa de Estudos: biblioteca, cartões, movimentação, assunto e parede', 
   await expect(mapa.getByText('Horas de estudo', { exact: true }).locator('..')).toHaveText(/40 min/)
 })
 
-test('Discovery: tema vai direto para o Mapa de Estudos', async ({ page }) => {
+test('Discovery: tema vai direto para o Quadro de Estudos', async ({ page }) => {
   await page.goto('./#/discovery')
   await page.getByRole('region', { name: 'Tema da semana' }).getByRole('link', { name: 'Abrir tema' }).click()
   // Espera a página do tema abrir antes de ler o título.
   await expect(page).toHaveURL(/discovery\/tema\//)
-  await expect(page.getByRole('button', { name: 'Adicionar ao Mapa de Estudos' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Adicionar ao Quadro de Estudos' })).toBeVisible()
   const title = (await page.getByRole('heading', { level: 1 }).textContent()) ?? ''
-  await page.getByRole('button', { name: 'Adicionar ao Mapa de Estudos' }).click()
-  await expect(page.getByText('Tema adicionado ao Mapa de Estudos, em Quero aprender.')).toBeVisible()
-  await page.getByRole('button', { name: 'Ver no Mapa de Estudos' }).click()
+  await page.getByRole('button', { name: 'Adicionar ao Quadro de Estudos' }).click()
+  await expect(page.getByText('Tema adicionado ao Quadro de Estudos, em Quero aprender.')).toBeVisible()
+  await page.getByRole('button', { name: 'Ver no Quadro de Estudos' }).click()
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
   await expect(page.getByText('1. Quero aprender')).toBeVisible()
 })
 
-test('Mapa de Estudos: arrastar e soltar no computador', async ({ page, isMobile }) => {
+test('Quadro de Estudos: arrastar e soltar no computador', async ({ page, isMobile }) => {
   test.skip(isMobile, 'No celular a movimentação é pelo botão Mover.')
   // Tela larga o bastante para as seis colunas caberem sem rolagem lateral durante o arraste.
   await page.setViewportSize({ width: 1680, height: 1050 })
-  await page.goto('./#/academia?aba=mapa&vista=biblioteca')
+  await page.goto('./#/quadro?vista=biblioteca')
   await page.getByRole('button', { name: 'Adicionar pacote' }).click()
   await expect(page.getByText(/adicionado à biblioteca/)).toBeVisible()
   await page.getByRole('button', { name: 'Levar Naming para o quadro' }).click()

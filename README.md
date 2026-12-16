@@ -40,8 +40,8 @@ npm run dev          # servidor de desenvolvimento em http://localhost:5173
 src/
   app/            entrada do app, rotas, navegação e provedores (tema, banco, PWA)
   components/     ui/ (botões, campos, painéis), layout/ (estrutura, cabeçalhos), feedback/ (avisos, confirmações)
-  modules/        uma pasta por área: dashboard, academia, discovery, laboratorio, diario-visual,
-                  repertorio, portfolio, carreira, evolucao, configuracoes
+  modules/        uma pasta por área: dashboard, academia (inclui o Quadro de Estudos), calendario, discovery,
+                  laboratorio, diario-visual, repertorio, portfolio, carreira, evolucao, configuracoes
   database/       db.ts (Dexie), migrations/ (versões do banco), repositories/ (leitura e gravação), errors.ts
   services/       armazenamento persistente e espaço disponível
   hooks/ utils/ types/
@@ -106,25 +106,35 @@ Em **Academia > Áreas e trilhas**. O PRISMA não é só para uma área: cada pe
 
 - **Área:** nome, objetivo e nível. A página da área junta os assuntos no quadro (por etapa), as disciplinas, as formações e trilhas e o tempo de estudo.
 - **Formação acadêmica ou trilha independente:** a formação é um curso numa instituição (entra no currículo); a trilha é um caminho que a pessoa monta sozinha.
-- **Disciplina:** pertence a uma área e, se quiser, a uma formação ou trilha. Os assuntos dela são assuntos do Mapa de Estudos.
+- **Disciplina:** pertence a uma área e, se quiser, a uma formação ou trilha. Os assuntos dela são assuntos do Quadro de Estudos.
 - Área com conteúdo não é excluída: pode ser arquivada, sem perder nada.
 
-## Mapa de Estudos
+## Quadro de Estudos
 
-Em **Academia > Mapa de Estudos**, o quadro com as seis etapas: Quero aprender, Na fila, Estudando agora, Preciso praticar, Já aprendi e Preciso revisar.
+No menu principal, **Quadro** (endereço `#/quadro`), com as seis etapas: Quero aprender, Na fila, Estudando agora, Preciso praticar, Já aprendi e Preciso revisar.
 
 - **Quadro:** Kanban com as seis colunas no computador (arrastar e soltar ou botão Mover). No celular, uma etapa por vez, com as etapas numa faixa rolável e setas.
 - **Biblioteca:** todos os assuntos, próprios e de pacotes prontos, agrupados por área. Ficam fora do quadro até você escolher a etapa.
 - **Pacotes de assuntos prontos:** opcionais. O de Marketing e Publicidade tem 152 assuntos em 12 áreas e entra com o botão "Adicionar pacote". Instalações novas começam sem pacote; quem já usava o app continua com ele.
 - **Assunto:** área, disciplina (opcional), etapa, prioridade, nível, descrição, dúvidas, anotações, links, diário de estudo, sessões com cronômetro, leituras e materiais, confirmação de domínio, ligações e histórico.
 - **Subtemas:** cada subtema é um assunto próprio (com etapa, sessões e anotações), listado na página do assunto principal.
-- **Integrações:** desafio prático no Laboratório, projeto no Portfólio, "Adicionar ao Mapa de Estudos" no Discovery e números reais na Evolução.
+- **Integrações:** desafio prático no Laboratório, projeto no Portfólio, "Adicionar ao Quadro de Estudos" no Discovery, agendamento no Calendário e números reais na Evolução.
+
+## Calendário
+
+No menu principal, **Calendário** (endereço `#/calendario`), com visão da semana e do mês.
+
+- **Compromisso de estudo:** assunto do Quadro e/ou disciplina (ou só um nome), dia, horário, duração e repetição: não repete, todo dia, toda semana no mesmo dia ou de segunda a sexta, com data final opcional.
+- **Em cada dia:** estudar agora (começa o cronômetro), marcar como feito, reagendar só aquele dia, excluir só aquele dia, editar todos os dias ou excluir todos.
+- Ao encerrar o cronômetro iniciado pelo compromisso, a sessão fica registrada e o dia, marcado como feito.
+- Os prazos das atividades da Academia aparecem nos dias deles.
+- O Início mostra o que está agendado para hoje. A página de cada assunto e de cada disciplina tem "Agendar no Calendário".
 
 ## Cronômetro de estudo
 
-No Início, em **Academia > Estudo** e na página de cada assunto do Mapa.
+No Início, em **Academia > Sessões**, na página de cada assunto do Quadro e a partir dos compromissos do Calendário. Enquanto conta, aparece numa barra no alto de todas as telas.
 
-- Escolha um assunto do Mapa de Estudos ou uma disciplina (ou estudo livre) e toque em **Começar**.
+- Escolha um assunto do Quadro de Estudos ou uma disciplina (ou estudo livre) e toque em **Começar**.
 - **Pausar** e **Continuar**: o tempo pausado não conta. O cronômetro continua com o app fechado ou depois de recarregar.
 - **Encerrar** grava a sessão na hora, com dia, horário de início e fim, pausas e tempo efetivo. O formulário que abre depois serve só para anotar o que estudou ou ajustar; fechar sem salvar não apaga a sessão.
 - O cronômetro em andamento entra no backup.
@@ -137,7 +147,7 @@ No Início, em **Academia > Estudo** e na página de cada assunto do Mapa.
 - A tabela `databaseMetadata` registra a versão atual, a data de criação e quando cada migração foi aplicada.
 - Fotos, áudios e anexos ficam como `Blob` na tabela `mediaAssets`, com o dono indicado em `ownerType` e `ownerId`.
 - Relações entre módulos (tema ↔ exercício, referência ↔ projeto, assunto do Mapa ↔ desafio etc.) ficam na tabela `relations`.
-- Versão atual do banco: **4**. A versão 3 criou a tabela `studyTopics` (Mapa de Estudos). A versão 4 criou a tabela `areas` e ligou formações, disciplinas e assuntos a elas (`areaId`), assuntos a disciplinas (`subjectId`) e subtemas ao assunto principal (`parentId`). A conversão está em `src/database/migrations/v4.ts` e também é aplicada a backups antigos ao restaurar.
+- Versão atual do banco: **5**. A versão 5 criou a tabela `studyEvents` (compromissos do Calendário). A versão 3 criou a tabela `studyTopics` (Quadro de Estudos, antes chamado Mapa de Estudos). A versão 4 criou a tabela `areas` e ligou formações, disciplinas e assuntos a elas (`areaId`), assuntos a disciplinas (`subjectId`) e subtemas ao assunto principal (`parentId`). A conversão está em `src/database/migrations/v4.ts` e também é aplicada a backups antigos ao restaurar.
 - **Cópia antes de atualizar:** quando o banco do aparelho é de uma versão anterior, o app copia tudo para um banco separado (`prisma-copia-seguranca`) antes de atualizar. Em Configurações > Backup, a cópia pode ser baixada como backup (restaurável) ou apagada. "Excluir todos os dados" também a apaga.
 - Erros de leitura e gravação viram mensagens claras para a usuária (`src/database/errors.ts`), por exemplo quando acaba o espaço.
 

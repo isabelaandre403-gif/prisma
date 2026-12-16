@@ -4,6 +4,7 @@ import { POSTIT_COLORS, PRIORITY_LABEL, STAGES } from '@/services/studyMap'
 
 /**
  * Campos do cartão de um assunto. Só o nome e a área são obrigatórios.
+ * Ao criar, o formulário mostra só o essencial; os demais campos aparecem ao editar.
  * Subtemas só aparecem ao criar: depois, cada subtema é um assunto próprio,
  * gerenciado na página do assunto.
  */
@@ -42,6 +43,10 @@ export function topicFields(areas: string[], subjects: { value: string; label: s
     { name: 'notes', label: 'Anotações pessoais', type: 'textarea', rows: 4 },
     { name: 'links', label: 'Links de cursos, artigos e vídeos', type: 'list', hint: 'Um endereço por linha, começando com https://' },
   ]
-  if (isNew) fields.splice(4, 0, { name: 'subtopics', label: 'Subtemas', type: 'list', hint: 'Um por linha. Cada subtema vira um assunto, com progresso próprio.' })
-  return fields
+  if (!isNew) return fields
+  // Ao criar, só o essencial. O resto (título curto, nível, cor, dúvidas, anotações, links) fica em "Editar".
+  const essential = new Set(['title', 'area', 'subjectId', 'stage', 'priority', 'goals'])
+  const short = fields.filter((f) => essential.has(f.name))
+  short.splice(3, 0, { name: 'subtopics', label: 'Subtemas', type: 'list', hint: 'Um por linha. Cada subtema vira um assunto, com progresso próprio.' })
+  return short
 }

@@ -2,13 +2,13 @@
 
 ## Etapa atual
 
-**Fase 2 da auditoria (Áreas, trilhas e relacionamentos) concluída em 15/12/2026** (versão 0.3.0, banco versão 4). Antes dela, a fase 1 (cronômetro e estabilização) foi concluída no mesmo dia.
+**Fase 3 da auditoria (Calendário e integração) concluída em 16/12/2026** (versão 0.4.0, banco versão 5). Antes dela: fase 1 (cronômetro e estabilização) e fase 2 (áreas, trilhas e relacionamentos), em 15/12/2026.
 
 Plano das fases (auditoria de 15/12/2026): 1 correções; 2 modelo de dados com áreas; 3 integração Academia, Quadro, Calendário e Cronômetro; 4 app para qualquer área; 5 Caderno; 6 contas, sincronização e IA sem custo; 7 Testes de Conhecimento; 8 Evolução, Discovery e Repertório; 9 Laboratório e Projetos; 10 Currículo; 11 refinamento.
 
 Decisões de 15/12/2026: custo zero; sincronização futura pelo Google Drive de cada pessoa, com login pela conta Google; IA só pelo caminho "Copiar para sua IA"; Minha Parede removida; biblioteca de Marketing como pacote opcional; Diário Visual vai virar um tipo de nota do Caderno (fase 5).
 
-**Próxima: fase 3** (Calendário, Quadro no menu principal, cronômetro a partir do calendário, Academia com menos abas).
+**Próxima: fase 4** (app para qualquer área: primeiro uso, bibliotecas do Discovery e do Laboratório por área, textos neutros).
 
 ## Etapa 1 — Análise e planejamento (concluída em 11/12/2026)
 
@@ -154,6 +154,32 @@ Versão digital do mural físico de seis cartolinas, dentro de Academia (aba "Ma
 - `npm run test:e2e`: 23 cenários × celular e desktop = 45 passando + 1 pulado. Novo: `tests/e2e/cronometro.spec.ts` (assunto do quadro no Início, pausa que sobrevive a recarregar, encerrar e fechar sem perder a sessão).
 - `npm run build` sem erros.
 
+## Fase 3 da auditoria — Calendário e integração (concluída em 16/12/2026)
+
+### Feito e verificado
+- **Banco versão 5:** tabela `studyEvents` (compromissos do Calendário), com índices `date`, `repeat`, `studyTopicId` e `subjectId`. Não há conversão de dados: a versão só acrescenta a tabela. A cópia automática antes de atualizar (fase 2) também vale para esta atualização.
+- **Compromisso** (`src/services/calendar.ts`): assunto do Quadro e/ou disciplina (ou só um nome), dia, horário (opcional), duração, repetição (não repete, todo dia, toda semana no mesmo dia, de segunda a sexta) e data final opcional. Cada dia em que ocorre é uma ocorrência; os dias feitos e os retirados ficam em `doneDates` e `skipDates`.
+- **Ações por ocorrência:** marcar e desmarcar como feito; excluir só um dia; reagendar só um dia (o dia sai da repetição e vira um compromisso avulso no novo dia e horário); editar o compromisso inteiro; excluir todos os dias. Excluir um compromisso mantém as sessões feitas, só sem o vínculo. Excluir um assunto ou uma disciplina mantém os compromissos, com o nome copiado.
+- **Cronômetro ligado ao Calendário:** "Estudar agora" começa o cronômetro com o assunto do compromisso; ao encerrar, a sessão guarda `eventId` e o dia fica marcado como feito, na mesma transação.
+- **Barra do cronômetro** em todas as telas enquanto ele conta (pausar, continuar, encerrar). Some nas telas que já mostram o cronômetro completo.
+- **Tela do Calendário** (`/calendario`): semana (lista no celular, sete colunas no computador) e mês (grade com marcadores e o dia escolhido ao lado). Mostra também os prazos das atividades com data. Total planejado e feitos no período.
+- **Navegação:** menu principal com Início, Quadro, Calendário e Academia. Discovery e Laboratório passaram para "Mais". O Quadro de Estudos (antes "Mapa de Estudos", dentro da Academia) tem endereço próprio, `/quadro` e `/quadro/:id`; os endereços antigos (`/academia?aba=mapa…` e `/academia/mapa/:id`) redirecionam.
+- **Academia** com Áreas e trilhas, Disciplinas, Atividades, Sessões e Processos seletivos. Planos só aparecem para quem já tem algum (e pelo link no Calendário).
+- **Início:** "Hoje no Calendário", com o botão de começar em cada compromisso; atalho "Calendário".
+- **Assunto e disciplina:** "Agendar no Calendário" (abre o formulário já preenchido) e o próximo estudo agendado.
+- **Formulário de assunto:** ao criar, só o essencial (nome, área, disciplina, subtemas, etapa, prioridade, o que deseja aprender). Os demais campos aparecem em "Editar".
+- **Quadro mais estreito** (mínimo de 54rem): as seis colunas cabem numa tela de 1280 px sem rolagem lateral.
+- **Formulários:** campo de horário (`time`). Correção: listas cujas opções chegam do banco depois de o formulário abrir agora mostram o valor já escolhido (antes podiam aparecer vazias).
+- Correção: o aviso ao excluir um assunto ainda falava da parede, removida na fase 2.
+
+### Testes
+- `npm test`: 99 testes (14 novos em `tests/unit/calendar.test.ts`: repetições, ordem, validação, feito, excluir e reagendar um dia, editar todos, cronômetro marcando o dia, excluir assunto, backup).
+- `npm run test:e2e`: 26 cenários × celular e desktop = 51 passando + 1 pulado. Novo: `tests/e2e/calendario.spec.ts` (agendar pelo assunto, estudar pelo compromisso com a barra, reagendar e excluir um dia, Início, endereço antigo). Ajustados: navegação, Quadro (formulário curto, título), Início (aba de atividades).
+- `npm run build` sem erros. Telas conferidas em 1280 × 800 e Pixel 7.
+
+### Observações
+- Avisos de compromisso (notificação no horário) não fazem parte desta fase. Em PWA, isso depende de permissão de notificação e funciona de forma limitada com o app fechado; fica para avaliar depois.
+
 ## Fase 2 da auditoria — Áreas, trilhas e relacionamentos (concluída em 15/12/2026)
 
 ### Feito e verificado
@@ -205,6 +231,9 @@ Versão digital do mural físico de seis cartolinas, dentro de Academia (aba "Ma
 | Trilhas na mesma tabela das formações (`courses.kind`) | Mesmo formato (nome, situação, datas, área); evita tabela nova e migração de dados. |
 | Subtemas e conteúdos de disciplina como assuntos | Cada um tem etapa, sessões e anotações próprias, e nada fica cadastrado em dois lugares. |
 | Cópia de segurança em banco separado antes de atualizar | A atualização do IndexedDB já é atômica; a cópia protege contra uma conversão que funcione de um jeito indesejado. |
+| Repetição guardada como regra (`repeat`, `until`) e exceções por dia (`doneDates`, `skipDates`) | Um compromisso diário não vira centenas de registros; editar vale para todos os dias e o backup continua pequeno. |
+| Reagendar um dia cria um compromisso avulso | O dia muda sem alterar a regra da repetição, e continua com o mesmo assunto. |
+| Quadro de Estudos com endereço próprio (`/quadro`) | É uma das áreas mais usadas; entra no menu principal. Os endereços antigos redirecionam. |
 | TypeScript 5.9 em vez do 7 | O 7 é a reescrita nativa recém-lançada; o 5.9 é o mais estável com todo o ecossistema atual. |
 
 ### Identidade visual

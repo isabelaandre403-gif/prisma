@@ -97,7 +97,7 @@ export interface AcademicTask extends BaseRecord {
   doneAt?: IsoDate
   url?: string
   notes?: string
-  /** Assunto do Mapa de Estudos a que a atividade (leitura, material…) pertence. */
+  /** Assunto do Quadro de Estudos a que a atividade (leitura, material…) pertence. */
   studyTopicId?: Id
 }
 
@@ -115,8 +115,10 @@ export interface StudyPlan extends BaseRecord {
 
 export interface StudySession extends BaseRecord {
   subjectId?: Id
-  /** Assunto do Mapa de Estudos estudado nesta sessão. */
+  /** Assunto do Quadro de Estudos estudado nesta sessão. */
   studyTopicId?: Id
+  /** Compromisso do Calendário de onde a sessão começou. */
+  eventId?: Id
   taskId?: Id
   /** Dia da sessão (o do início, quando veio do cronômetro). */
   date: IsoDay
@@ -143,7 +145,38 @@ export interface Exam extends BaseRecord {
   notes?: string
 }
 
-// ---------------------------------------------------------- Mapa de Estudos
+// ---------------------------------------------------------- Calendário
+
+/** Como um compromisso de estudo se repete. */
+export type StudyRepeat = 'nao' | 'diaria' | 'semanal' | 'dias-uteis'
+
+/**
+ * Compromisso de estudo no Calendário: o que estudar, em que dia e horário,
+ * por quanto tempo. Pode se repetir. Cada dia em que ocorre é uma "ocorrência";
+ * ocorrências feitas ou puladas ficam registradas pelo dia.
+ */
+export interface StudyEvent extends BaseRecord {
+  /** Vazio: usa o nome do assunto ou da disciplina. */
+  title?: string
+  studyTopicId?: Id
+  subjectId?: Id
+  /** Primeiro dia (e único, quando não se repete). */
+  date: IsoDay
+  /** Horário de início, "HH:MM". Vazio: sem horário definido. */
+  time?: string
+  /** Duração planejada, em minutos. */
+  minutes: number
+  repeat: StudyRepeat
+  /** Último dia da repetição (inclusive). Vazio: sem fim. */
+  until?: IsoDay
+  /** Dias em que a ocorrência foi feita. */
+  doneDates?: IsoDay[]
+  /** Dias em que a ocorrência foi retirada (excluída ou reagendada só naquele dia). */
+  skipDates?: IsoDay[]
+  notes?: string
+}
+
+// ---------------------------------------------------------- Quadro de Estudos
 
 /** As seis etapas, com os mesmos nomes das cartolinas da parede. */
 export type StudyStage = 'quero-aprender' | 'na-fila' | 'estudando' | 'praticar' | 'aprendi' | 'revisar'
@@ -506,6 +539,7 @@ export type EntityType =
   | 'studySession'
   | 'exam'
   | 'studyTopic'
+  | 'studyEvent'
   | 'discoveryTopic'
   | 'discoverySession'
   | 'discoveryNote'

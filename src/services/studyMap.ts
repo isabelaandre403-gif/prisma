@@ -20,7 +20,7 @@ import { createProjectDraft } from './portfolio'
 import { ensureArea } from './areas'
 
 /**
- * Regras do Mapa de Estudos:
+ * Regras do Quadro de Estudos:
  * - As seis etapas têm os mesmos nomes das cartolinas da parede física.
  * - A movimentação é livre: qualquer assunto pode ir para qualquer etapa.
  * - Cada mudança de etapa fica no histórico do assunto.
@@ -273,7 +273,12 @@ export async function deleteStudyTopic(id: Id, database: PrismaDB = defaultDb): 
   const topic = await database.studyTopics.get(id)
   if (!topic) return
   await guard('excluir', () =>
-    database.transaction('rw', [database.studyTopics, database.relations, database.studySessions, database.academicTasks, database.settings], async () => {
+    database.transaction('rw', [database.studyTopics, database.relations, database.studySessions, database.academicTasks, database.settings, database.studyEvents], async () => {
+      // Compromissos do Calendário continuam, com o nome do assunto, só sem o vínculo.
+      await database.studyEvents.where('studyTopicId').equals(id).modify((e) => {
+        if (!e.title) e.title = topic.title
+        delete e.studyTopicId
+      })
       await database.relations.where('[fromType+fromId]').equals(['studyTopic', id]).delete()
       await database.relations.where('[toType+toId]').equals(['studyTopic', id]).delete()
       await database.studySessions.where('studyTopicId').equals(id).modify((s) => void delete s.studyTopicId)
@@ -355,7 +360,7 @@ export interface StudyMapStats {
 }
 
 /**
- * Números do Mapa de Estudos, só a partir de registros reais:
+ * Números do Quadro de Estudos, só a partir de registros reais:
  * - estudado: tem sessão de estudo, registro no diário do assunto ou desafio concluído;
  * - dominado: as três condições de "Já aprendi" confirmadas;
  * - projetos: projetos do Portfólio ligados ao assunto ou a um desafio dele.

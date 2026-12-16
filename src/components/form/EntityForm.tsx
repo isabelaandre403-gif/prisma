@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, type ReactNode } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Field, Input, Select, TextArea } from '@/components/ui/Field'
@@ -49,6 +49,8 @@ export function EntityFormSheet({
     register,
     handleSubmit,
     reset,
+    getValues,
+    setValue,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<FormValues>({
     resolver: zodResolver(buildSchema(fields)) as never,
@@ -64,6 +66,18 @@ export function EntityFormSheet({
     if (open) reset(toFormValues(fields, record))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, recordId])
+
+  // Opções de listas que chegam depois de abrir (lidas do banco): reaplica o
+  // valor já escolhido, senão a lista apareceria vazia mesmo com um valor salvo.
+  const optionsKey = fields
+    .filter((f) => f.type === 'select')
+    .map((f) => `${f.name}:${f.options?.length ?? 0}`)
+    .join('|')
+  useEffect(() => {
+    if (!open) return
+    for (const f of fields) if (f.type === 'select') setValue(f.name, getValues(f.name), { shouldDirty: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [optionsKey, open])
 
   const submit = handleSubmit(async (values) => {
     try {
@@ -152,7 +166,7 @@ export function EntityFormSheet({
                         </datalist>
                       </>
                     )
-                  const inputType = { date: 'date', number: 'text', url: 'url', email: 'email', text: 'text' }[f.type as 'text']
+                  const inputType = { date: 'date', time: 'time', number: 'text', url: 'url', email: 'email', text: 'text' }[f.type as 'text']
                   return (
                     <Input
                       {...props}

@@ -111,6 +111,13 @@ export const migrations: Migration[] = [
       if (!packs) await tx.table('settings').put({ key: 'studyLibraryPacks', value: ['marketing'], updatedAt: new Date().toISOString() })
     },
   },
+  {
+    version: 5,
+    description: 'Calendário de estudos: compromissos com dia, horário, duração e repetição',
+    stores: {
+      studyEvents: `${base}, date, repeat, studyTopicId, subjectId`,
+    },
+  },
 ]
 
 export const CURRENT_SCHEMA_VERSION = migrations[migrations.length - 1]!.version

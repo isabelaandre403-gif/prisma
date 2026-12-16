@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
 
 const areas = [
+  { name: 'Quadro', heading: 'Quadro de Estudos' },
+  { name: 'Calendário', heading: 'Calendário' },
   { name: 'Academia', heading: 'Academia' },
-  { name: 'Discovery', heading: 'Discovery' },
-  { name: 'Laboratório', heading: 'Laboratório' },
 ]
 
 test('abre no Início com saudação e tema da semana', async ({ page }) => {
@@ -21,7 +21,7 @@ test('navega por todas as áreas', async ({ page, isMobile }) => {
     await expect(page.getByRole('heading', { level: 1, name: area.heading })).toBeVisible()
   }
 
-  const secundarias = ['Diário Visual', 'Repertório', 'Portfólio Vivo', 'Carreira', 'Evolução', 'Configurações']
+  const secundarias = ['Discovery', 'Laboratório', 'Diário Visual', 'Repertório', 'Portfólio Vivo', 'Carreira', 'Evolução', 'Configurações']
   for (const nome of secundarias) {
     if (isMobile) {
       await page.getByRole('button', { name: 'Mais' }).click()

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test('Cronômetro: escolher assunto do quadro, pausar, recarregar e encerrar sem perder a sessão', async ({ page }) => {
   // Um assunto no quadro, em "Estudando agora".
-  await page.goto('./#/academia?aba=mapa')
+  await page.goto('./#/quadro')
   await page.getByRole('button', { name: 'Adicionar assunto', exact: true }).click()
   const form = page.getByRole('dialog')
   await form.getByLabel('Nome do assunto').fill('Mecânica Clássica')

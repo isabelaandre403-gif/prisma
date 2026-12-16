@@ -52,11 +52,11 @@ export function TopicPage() {
     try {
       const { id: mapId, created } = await addDiscoveryTopicToMap(topic)
       toast.show({
-        message: created ? 'Tema adicionado ao Mapa de Estudos, em Quero aprender.' : 'Este tema já está no Mapa de Estudos.',
-        action: { label: 'Abrir', onClick: () => navigate(`/academia/mapa/${mapId}`) },
+        message: created ? 'Tema adicionado ao Quadro de Estudos, em Quero aprender.' : 'Este tema já está no Quadro de Estudos.',
+        action: { label: 'Abrir', onClick: () => navigate(`/quadro/${mapId}`) },
       })
     } catch {
-      toast.show({ tone: 'erro', message: 'Não foi possível adicionar ao Mapa de Estudos.' })
+      toast.show({ tone: 'erro', message: 'Não foi possível adicionar ao Quadro de Estudos.' })
     }
   }
 
@@ -110,12 +110,12 @@ export function TopicPage() {
           </Button>
         )}
         {inMap ? (
-          <Button variant="secondary" icon={<MapIcon />} onClick={() => navigate(`/academia/mapa/${inMap.id}`)}>
-            Ver no Mapa de Estudos
+          <Button variant="secondary" icon={<MapIcon />} onClick={() => navigate(`/quadro/${inMap.id}`)}>
+            Ver no Quadro de Estudos
           </Button>
         ) : (
           <Button variant="secondary" icon={<MapIcon />} onClick={() => void addToMap()}>
-            Adicionar ao Mapa de Estudos
+            Adicionar ao Quadro de Estudos
           </Button>
         )}
       </div>

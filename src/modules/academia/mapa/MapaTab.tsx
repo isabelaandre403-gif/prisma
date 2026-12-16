@@ -42,7 +42,7 @@ function sortCards(a: StudyTopic, b: StudyTopic) {
   return pa - pb || (b.stageAt ?? b.updatedAt).localeCompare(a.stageAt ?? a.updatedAt)
 }
 
-/** Mapa de Estudos: quadro das seis etapas e biblioteca de assuntos. */
+/** Quadro de Estudos: quadro das seis etapas e biblioteca de assuntos. */
 export function MapaTab() {
   const toast = useToast()
   const [params, setParams] = useSearchParams()
@@ -71,7 +71,7 @@ export function MapaTab() {
       .then(() => setReady(true))
       .catch(() => {
         setReady(true)
-        toast.show({ tone: 'erro', message: 'Não foi possível carregar a biblioteca do Mapa de Estudos.' })
+        toast.show({ tone: 'erro', message: 'Não foi possível carregar a biblioteca do Quadro de Estudos.' })
       })
   }, [toast])
 
@@ -84,7 +84,7 @@ export function MapaTab() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-3">
-        <div role="radiogroup" aria-label="Visualização do Mapa de Estudos" className="flex w-fit gap-1 rounded-full bg-surface p-1">
+        <div role="radiogroup" aria-label="Visualização do Quadro de Estudos" className="flex w-fit gap-1 rounded-full bg-surface p-1">
           {VIEWS.map((v) => (
             <button
               key={v.value}
@@ -214,7 +214,7 @@ function DesktopBoard({ byStage, onMove, onOpenMover, onAdd, topics, subtopicCou
   const [over, setOver] = useState<StudyStage | null>(null)
   return (
     <div className="-mx-2 overflow-x-auto px-2 pb-2">
-      <div className="grid min-w-[60rem] grid-cols-6 gap-2.5">
+      <div className="grid min-w-[54rem] grid-cols-6 gap-2">
         {STAGES.map((s) => {
           const cards = byStage(s.value)
           return (

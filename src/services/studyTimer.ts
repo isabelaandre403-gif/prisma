@@ -29,8 +29,13 @@ export interface TimerPause {
 export interface RunningTimer {
   startedAt: number
   subjectId?: Id
-  /** Assunto do Mapa de Estudos cronometrado. */
+  /** Assunto do Quadro de Estudos cronometrado. */
   studyTopicId?: Id
+  /** Compromisso do Calendário de onde o estudo começou, e o dia da ocorrência. */
+  eventId?: Id
+  eventDate?: string
+  /** Nome do compromisso, para mostrar enquanto conta (quando não há assunto nem disciplina). */
+  label?: string
   pauses?: TimerPause[]
 }
 
@@ -77,6 +82,7 @@ export function sessionFromTimer(timer: RunningTimer, now: number = Date.now()):
     ...(pauses.length ? { pauses: pauses.map((p) => ({ start: new Date(p.start).toISOString(), end: new Date(p.end!).toISOString() })) } : {}),
     ...(timer.subjectId ? { subjectId: timer.subjectId } : {}),
     ...(timer.studyTopicId ? { studyTopicId: timer.studyTopicId } : {}),
+    ...(timer.eventId ? { eventId: timer.eventId } : {}),
     origin: 'cronometro',
   }
 }
@@ -104,11 +110,13 @@ export function writeTimer(timer: RunningTimer | null) {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(TIMER_EVENT))
 }
 
-export function startTimer(target: { subjectId?: Id; studyTopicId?: Id }, now: number = Date.now()) {
+export function startTimer(target: { subjectId?: Id; studyTopicId?: Id; eventId?: Id; eventDate?: string; label?: string }, now: number = Date.now()) {
   writeTimer({
     startedAt: now,
     ...(target.subjectId ? { subjectId: target.subjectId } : {}),
     ...(target.studyTopicId ? { studyTopicId: target.studyTopicId } : {}),
+    ...(target.eventId ? { eventId: target.eventId, eventDate: target.eventDate } : {}),
+    ...(target.label ? { label: target.label } : {}),
   })
 }
 
@@ -120,6 +128,7 @@ export function togglePause(now: number = Date.now()) {
 
 /**
  * Encerra o cronômetro: grava a sessão e só depois apaga o cronômetro.
+ * Se o estudo começou num compromisso do Calendário, marca aquela ocorrência como feita.
  * Devolve a sessão gravada, ou `null` se não havia cronômetro.
  */
 export async function finishTimer(database: PrismaDB = defaultDb, now: number = Date.now()): Promise<StudySession | null> {
@@ -127,7 +136,17 @@ export async function finishTimer(database: PrismaDB = defaultDb, now: number = 
   if (!timer) return null
   const at = nowIso()
   const session: StudySession = { ...sessionFromTimer(timer, now), id: newId(), createdAt: at, updatedAt: at }
-  await guard('salvar', () => database.studySessions.add(session))
+  await guard('salvar', () =>
+    database.transaction('rw', database.studySessions, database.studyEvents, async () => {
+      await database.studySessions.add(session)
+      if (timer.eventId && timer.eventDate) {
+        const ev = await database.studyEvents.get(timer.eventId)
+        if (ev && !ev.doneDates?.includes(timer.eventDate)) {
+          await database.studyEvents.put({ ...ev, doneDates: [...(ev.doneDates ?? []), timer.eventDate].sort(), updatedAt: at })
+        }
+      }
+    }),
+  )
   writeTimer(null)
   return session
 }

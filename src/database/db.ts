@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie'
 import type {
   AcademicTask,
   Area,
+  StudyEvent,
   CareerProfile,
   Certification,
   Collection,
@@ -48,6 +49,7 @@ export class PrismaDB extends Dexie {
   studySessions!: EntityTable<StudySession, 'id'>
   exams!: EntityTable<Exam, 'id'>
   studyTopics!: EntityTable<StudyTopic, 'id'>
+  studyEvents!: EntityTable<StudyEvent, 'id'>
 
   discoveryTopics!: EntityTable<DiscoveryTopic, 'id'>
   discoverySessions!: EntityTable<DiscoverySession, 'id'>
@@ -132,6 +134,7 @@ export const CONTENT_TABLES = [
   'studySessions',
   'exams',
   'studyTopics',
+  'studyEvents',
   'discoveryTopics',
   'discoverySessions',
   'discoveryNotes',

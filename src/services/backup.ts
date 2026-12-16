@@ -312,7 +312,8 @@ export function summarize(parsed: ParsedBackup) {
   return [
     { label: 'Academia', count: ['institutions', 'courses', 'subjects', 'academicTasks', 'studyPlans', 'studySessions', 'exams'].reduce((a, t) => a + c(t), 0) },
     { label: 'Áreas de interesse', count: c('areas') },
-    { label: 'Mapa de Estudos (assuntos no quadro e próprios)', count: (parsed.records.studyTopics ?? []).filter((r) => r.stage || r.origin === 'propria').length },
+    { label: 'Compromissos do Calendário', count: c('studyEvents') },
+    { label: 'Quadro de Estudos (assuntos no quadro e próprios)', count: (parsed.records.studyTopics ?? []).filter((r) => r.stage || r.origin === 'propria').length },
     { label: 'Discovery (anotações e temas próprios)', count: c('discoveryNotes') + libraryCount('discoveryTopics') },
     { label: 'Laboratório (respostas e exercícios próprios)', count: c('exerciseAttempts') + libraryCount('creativeExercises') },
     { label: 'Diário Visual', count: c('visualEntries') },
@@ -334,6 +335,7 @@ const REFERENCES_TO_LIBRARY: Record<string, string[]> = {
   subjects: ['areaId'],
   courses: ['areaId'],
   studySessions: ['studyTopicId'],
+  studyEvents: ['studyTopicId'],
   academicTasks: ['studyTopicId'],
   discoverySessions: ['topicId'],
   discoveryNotes: ['topicId'],

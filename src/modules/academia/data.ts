@@ -83,14 +83,14 @@ export const taskFields: FieldDef[] = [
   { name: 'kind', label: 'Tipo', type: 'select', required: true, half: true, options: TASK_KINDS },
   { name: 'dueDate', label: 'Prazo', type: 'date', half: true },
   { name: 'subjectId', label: 'Disciplina', type: 'select', options: [] },
-  { name: 'studyTopicId', label: 'Assunto do Mapa de Estudos', type: 'select', options: [], emptyLabel: 'Nenhum' },
+  { name: 'studyTopicId', label: 'Assunto do Quadro de Estudos', type: 'select', options: [], emptyLabel: 'Nenhum' },
   { name: 'url', label: 'Link', type: 'url', hint: 'Para materiais e leituras on-line. Abrir o link exige internet.' },
   { name: 'notes', label: 'Detalhes', type: 'textarea', rows: 3 },
 ]
 
 export const sessionFields: FieldDef[] = [
   { name: 'subjectId', label: 'Disciplina', type: 'select', options: [] },
-  { name: 'studyTopicId', label: 'Assunto do Mapa de Estudos', type: 'select', options: [], emptyLabel: 'Nenhum' },
+  { name: 'studyTopicId', label: 'Assunto do Quadro de Estudos', type: 'select', options: [], emptyLabel: 'Nenhum' },
   { name: 'date', label: 'Dia', type: 'date', required: true, half: true },
   { name: 'minutes', label: 'Minutos', type: 'number', required: true, half: true, min: 1, max: 1440 },
   { name: 'notes', label: 'O que estudou', type: 'textarea', rows: 3 },
@@ -129,7 +129,7 @@ export const subjectTopicsField: FieldDef = {
   name: 'topics',
   label: 'Assuntos da disciplina',
   type: 'list',
-  hint: 'Um por linha. Cada um vira um assunto no Mapa de Estudos, fora do quadro, com progresso próprio.',
+  hint: 'Um por linha. Cada um vira um assunto no Quadro de Estudos, fora do quadro, com progresso próprio.',
 }
 
 /** Cria a disciplina e, se informados, os assuntos dela. */
@@ -171,6 +171,11 @@ export async function deleteSubject(id: Id) {
     await db.studySessions.where('subjectId').equals(id).modify({ subjectId: undefined })
     // Os assuntos da disciplina continuam no Mapa, só sem o vínculo.
     await db.studyTopics.where('subjectId').equals(id).modify((t) => void delete t.subjectId)
+    const subject = await db.subjects.get(id)
+    await db.studyEvents.where('subjectId').equals(id).modify((e) => {
+      if (!e.title && !e.studyTopicId && subject) e.title = subject.name
+      delete e.subjectId
+    })
   })
 }
 

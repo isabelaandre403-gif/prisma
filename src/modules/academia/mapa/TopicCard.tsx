@@ -38,7 +38,7 @@ export function TopicCard({ topic, onMove, draggable, subtopics = 0 }: { topic: 
       }}
       className={cx('group relative rounded-md border-l-4 p-3 pr-11', POSTIT_SOFT[postItColor(topic)], draggable && 'cursor-grab active:cursor-grabbing')}
     >
-      <Link to={`/academia/mapa/${topic.id}`} draggable={false} className="block after:absolute after:inset-0 after:content-['']" aria-label={`${topic.title}, ${topic.area}`}>
+      <Link to={`/quadro/${topic.id}`} draggable={false} className="block after:absolute after:inset-0 after:content-['']" aria-label={`${topic.title}, ${topic.area}`}>
         <span className="block leading-snug font-medium">{title}</span>
       </Link>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">

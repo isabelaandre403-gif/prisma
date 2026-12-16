@@ -6,6 +6,7 @@ import { Sheet } from '@/components/ui/Sheet'
 import { Wordmark } from '@/components/ui/Spectrum'
 import { cx } from '@/utils/cx'
 import { ScrollReset } from './ScrollReset'
+import { RunningTimerBar } from '@/modules/academia/StudyTimer'
 
 /**
  * Estrutura geral:
@@ -13,9 +14,9 @@ import { ScrollReset } from './ScrollReset'
  * - computador (≥ 1024px): menu lateral com todas as áreas.
  * O item ativo é marcado pela faixa espectral, a assinatura visual do PRISMA.
  */
-/** Telas que precisam de largura total no computador (quadro Kanban do Mapa de Estudos). */
-function isWide(location: { pathname: string; search: string }) {
-  return location.pathname === '/academia' && new URLSearchParams(location.search).get('aba') === 'mapa'
+/** Telas que precisam de largura total no computador (Quadro de Estudos e Calendário). */
+function isWide(location: { pathname: string }) {
+  return location.pathname === '/quadro' || location.pathname === '/calendario'
 }
 
 export function AppShell() {
@@ -47,6 +48,7 @@ export function AppShell() {
 
       <main id="conteudo" className="min-w-0 px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[calc(var(--nav-h)+env(safe-area-inset-bottom)+2rem)] sm:px-8 lg:px-14 lg:pt-12 lg:pb-16">
         <div className={cx('mx-auto lg:mx-0', isWide(location) ? 'max-w-[110rem]' : 'max-w-4xl')}>
+          <RunningTimerBar />
           <Outlet />
         </div>
       </main>

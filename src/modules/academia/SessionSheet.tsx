@@ -6,7 +6,7 @@ import { useDeleteAction } from '@/hooks/useDeleteAction'
 import { sessionFields, withOptions } from './data'
 import { useStudyTopicOptions, useSubjectOptions } from './hooks'
 
-/** Registrar ou editar uma sessão de estudo (Academia e Mapa de Estudos). */
+/** Registrar ou editar uma sessão de estudo (Academia e Quadro de Estudos). */
 export function SessionSheet({
   open,
   onClose,

@@ -1,5 +1,5 @@
 /**
- * Biblioteca inicial do Mapa de Estudos.
+ * Biblioteca inicial do Quadro de Estudos.
  *
  * É um catálogo, não um cronograma: os assuntos entram no banco fora do quadro
  * (sem etapa) e a usuária escolhe quais levar para a parede e quando.
@@ -17,7 +17,7 @@ export interface StudyLibraryItem {
 
 /**
  * Pacotes de assuntos prontos. Nenhum é obrigatório: a pessoa escolhe quais
- * adicionar ao seu Mapa de Estudos (Biblioteca > Pacotes de assuntos).
+ * adicionar ao seu Quadro de Estudos (Biblioteca > Pacotes de assuntos).
  */
 export interface StudyPack {
   id: string

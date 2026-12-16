@@ -27,7 +27,7 @@ export function useCourseOptions() {
 }
 
 /**
- * Assuntos do Mapa de Estudos como opções: os que estão no quadro, os próprios
+ * Assuntos do Quadro de Estudos como opções: os que estão no quadro, os próprios
  * e todos os que já têm sessões ou atividades ligadas (para que editar uma
  * sessão nunca apague o vínculo). `include` garante um assunto específico.
  */

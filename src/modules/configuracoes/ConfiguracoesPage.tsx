@@ -198,9 +198,9 @@ function RecordsSection() {
         return { label: area.label, count: values.reduce((a, b) => a + b, 0) }
       }),
     )
-    // Mapa de Estudos: só o que é da usuária (assuntos no quadro ou próprios), não o catálogo.
+    // Quadro de Estudos: só o que é da usuária (assuntos no quadro ou próprios), não o catálogo.
     const studyTopics = await db.studyTopics.filter((t) => Boolean(t.stage) || t.origin === 'propria').count()
-    rows.splice(1, 0, { label: 'Mapa de Estudos', count: studyTopics })
+    rows.splice(1, 0, { label: 'Quadro de Estudos', count: studyTopics })
     rows.splice(1, 0, { label: 'Áreas de interesse', count: await db.areas.count() })
     return rows
   }, [])

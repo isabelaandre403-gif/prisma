@@ -40,6 +40,7 @@ import { NotFoundPage } from '@/app/router/NotFoundPage'
 import { exerciseFields } from '@/modules/laboratorio/fields'
 import { TaskList } from '../TaskList'
 import { StudyTimer } from '../StudyTimer'
+import { ScheduleLine } from '@/modules/calendario/components'
 import { sessionTimeLabel } from '@/services/studyTimer'
 import { SessionSheet } from '../SessionSheet'
 import { sortTasks } from '../data'
@@ -92,7 +93,7 @@ export function StudyTopicPage() {
 
   return (
     <article>
-      {parent ? <BackLink to={`/academia/mapa/${parent.id}`} label={parent.title} /> : <BackLink to="/academia?aba=mapa" label="Mapa de Estudos" />}
+      {parent ? <BackLink to={`/quadro/${parent.id}`} label={parent.title} /> : <BackLink to="/quadro" label="Quadro de Estudos" />}
 
       <div className="flex flex-wrap items-center gap-2">
         {topic.area && <AreaTag area={topic.area} />}
@@ -169,6 +170,7 @@ export function StudyTopicPage() {
 
       <Section title="Sessões de estudo" aside={<span className="text-sm text-muted">{minutes ? `${formatMinutes(minutes)} registrados` : ''}</span>}>
         <StudyTimer topic={{ id: topic.id, title: topic.title }} />
+        <ScheduleLine topicId={topic.id} />
         {sessions.length > 0 && (
           <ul className="mt-3 flex flex-col divide-y divide-line border-y border-line">
             {sessions.map((s) => (
@@ -222,10 +224,10 @@ export function StudyTopicPage() {
           onClick={async () => {
             const ok = await remove({
               title: 'Excluir assunto?',
-              message: `"${topic.title}" sai do Mapa de Estudos. Sessões e atividades ligadas continuam na Academia.${topic.stage ? ' O post-it aparece na lista do que retirar da parede.' : ''}`,
+              message: `"${topic.title}" sai do Quadro de Estudos. Sessões, atividades e compromissos ligados continuam, só sem o vínculo.`,
               run: () => deleteStudyTopic(topic.id),
             })
-            if (ok) navigate('/academia?aba=mapa')
+            if (ok) navigate('/quadro')
           }}
         >
           Excluir assunto
@@ -493,7 +495,7 @@ function SubtopicsSection({ topic, subtopics }: { topic: StudyTopic; subtopics: 
         <ul className="mb-3 flex flex-col divide-y divide-line border-y border-line">
           {subtopics.map((s) => (
             <li key={s.id}>
-              <Link to={`/academia/mapa/${s.id}`} className="flex items-center gap-3 py-3 hover:text-accent">
+              <Link to={`/quadro/${s.id}`} className="flex items-center gap-3 py-3 hover:text-accent">
                 <span className="min-w-0 flex-1">{s.title}</span>
                 <span className="text-sm text-muted">{s.stage ? stageLabel(s.stage) : 'Fora do quadro'}</span>
                 {isMastered(s.mastery) && <Badge tone="ok">Dominado</Badge>}

@@ -98,7 +98,7 @@ export function AreaPage() {
           <p className="text-sm text-muted">
             Nenhum assunto desta área no quadro.{' '}
             {topics.length > 0 && (
-              <Link to={`/academia?aba=mapa&vista=biblioteca&area=${encodeURIComponent(area.name)}`} className="text-accent underline-offset-2 hover:underline">
+              <Link to={`/quadro?vista=biblioteca&area=${encodeURIComponent(area.name)}`} className="text-accent underline-offset-2 hover:underline">
                 Ver os {topics.length} assuntos na biblioteca
               </Link>
             )}
@@ -116,14 +116,14 @@ export function AreaPage() {
                   <RowList>
                     {items.map((t) => (
                       <li key={t.id}>
-                        <ListRow to={`/academia/mapa/${t.id}`} title={t.title} trailing={isMastered(t.mastery) ? <Badge tone="ok">Dominado</Badge> : undefined} />
+                        <ListRow to={`/quadro/${t.id}`} title={t.title} trailing={isMastered(t.mastery) ? <Badge tone="ok">Dominado</Badge> : undefined} />
                       </li>
                     ))}
                   </RowList>
                 </div>
               )
             })}
-            <Link to={`/academia?aba=mapa&area=${encodeURIComponent(area.name)}`} className="text-sm text-accent underline-offset-2 hover:underline">
+            <Link to={`/quadro?area=${encodeURIComponent(area.name)}`} className="text-sm text-accent underline-offset-2 hover:underline">
               Abrir o quadro só com esta área
             </Link>
           </div>

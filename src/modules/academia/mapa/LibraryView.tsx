@@ -67,7 +67,7 @@ export function LibraryView({
           <ul className="flex flex-col divide-y divide-line border-y border-line">
             {g.items.map((t) => (
               <li key={t.id} className="flex items-center gap-2">
-                <Link to={`/academia/mapa/${t.id}`} className="min-w-0 flex-1 py-3 hover:text-accent">
+                <Link to={`/quadro/${t.id}`} className="min-w-0 flex-1 py-3 hover:text-accent">
                   <span className="block">{t.title}</span>
                   {(postItTitle(t) !== t.title || subtopicCounts.get(t.id)) && (
                     <span className="block text-sm text-muted">

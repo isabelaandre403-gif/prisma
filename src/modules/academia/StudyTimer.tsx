@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { Link } from 'react-router-dom'
 import { Pause, Play, Square } from 'lucide-react'
 import type { StudySession } from '@/types/entities'
 import { Button } from '@/components/ui/Button'
@@ -34,21 +35,26 @@ function clock(ms: number) {
   return `${h > 0 ? `${h}:` : ''}${String(m).padStart(h > 0 ? 2 : 1, '0')}:${String(s).padStart(2, '0')}`
 }
 
-/**
- * Cronômetro de estudo. Continua contando com o app fechado e pode ser pausado.
- * Ao encerrar, a sessão é gravada na hora; o formulário que abre só complementa.
- * Com `topic`, cronometra um assunto do Mapa de Estudos já definido.
- * Sem `topic`, deixa escolher uma disciplina ou um assunto do quadro (sem digitar de novo).
+/*
+ * Quantos cronômetros completos estão na tela. A barra global só aparece
+ * quando nenhum está, para não mostrar o mesmo tempo duas vezes.
  */
-export function StudyTimer({ topic, compact }: { topic?: { id: string; title: string }; compact?: boolean }) {
+let mountedTimers = 0
+const mountListeners = new Set<() => void>()
+function setMounted(delta: number) {
+  mountedTimers += delta
+  mountListeners.forEach((l) => l())
+}
+const subscribeMounted = (cb: () => void) => {
+  mountListeners.add(cb)
+  return () => void mountListeners.delete(cb)
+}
+
+/** Estado do cronômetro, atualizado a cada segundo enquanto conta, e a ação de encerrar. */
+function useRunningTimer() {
   useSyncExternalStore(subscribeTimer, timerSnapshot, () => null)
   const timer = readTimer()
   const toast = useToast()
-  const subjectOptions = useSubjectOptions()
-  const topicOptions = useStudyTopicOptions()
-  const subjectNames = useSubjectNames()
-  const topicNames = useStudyTopicNames()
-  const [target, setTarget] = useState('')
   const [saved, setSaved] = useState<StudySession | null>(null)
   const [busy, setBusy] = useState(false)
   const [, tick] = useState(0)
@@ -74,6 +80,87 @@ export function StudyTimer({ topic, compact }: { topic?: { id: string; title: st
       setBusy(false)
     }
   }
+  return { timer, paused, saved, setSaved, busy, finish }
+}
+
+function useTimerLabel(timer: ReturnType<typeof readTimer>, topic?: { id: string; title: string }) {
+  const subjectNames = useSubjectNames()
+  const topicNames = useStudyTopicNames()
+  if (!timer) return undefined
+  return timer.studyTopicId
+    ? (topicNames.get(timer.studyTopicId) ?? (timer.studyTopicId === topic?.id ? topic.title : timer.label))
+    : timer.subjectId
+      ? (subjectNames.get(timer.subjectId) ?? timer.label)
+      : timer.label
+}
+
+/**
+ * Barra fina com o cronômetro em andamento, para qualquer tela.
+ * Some quando a tela já mostra o cronômetro completo.
+ */
+export function RunningTimerBar() {
+  const { timer, paused, saved, setSaved, busy, finish } = useRunningTimer()
+  const label = useTimerLabel(timer)
+  const others = useSyncExternalStore(subscribeMounted, () => mountedTimers, () => 0)
+  const sheet = (
+    <SessionSheet
+      open={saved !== null}
+      onClose={() => setSaved(null)}
+      record={saved ?? undefined}
+      title="Sessão registrada"
+      intro="A sessão já está salva. Se quiser, anote o que estudou ou ajuste os dados."
+    />
+  )
+  if (!timer || others > 0) return sheet
+  return (
+    <>
+      <div
+        role="region"
+        aria-label="Cronômetro em andamento"
+        className={cx(
+          'sticky top-0 z-30 -mx-5 mb-5 flex items-center gap-3 border-b px-5 py-2 backdrop-blur-md sm:-mx-8 sm:px-8 lg:mx-0 lg:rounded-lg lg:border lg:px-4',
+          // Fundo opaco: o conteúdo que rola por baixo não aparece através da barra.
+          paused ? 'border-line bg-raised' : 'border-accent/50 bg-raised',
+        )}
+      >
+        <Link to="/" className="min-w-0 flex-1 text-sm">
+          <span className="font-display text-lg tabular-nums" data-testid="barra-cronometro-tempo">
+            {clock(activeMs(timer))}
+          </span>
+          <span className="ml-2 truncate text-muted">
+            {paused ? 'Pausado' : 'Estudando'}
+            {label ? ` · ${label}` : ' · estudo livre'}
+          </span>
+        </Link>
+        <Button size="sm" variant="secondary" icon={paused ? <Play /> : <Pause />} onClick={() => togglePause()} aria-label={paused ? 'Continuar cronômetro' : 'Pausar cronômetro'}>
+          <span className="max-sm:sr-only">{paused ? 'Continuar' : 'Pausar'}</span>
+        </Button>
+        <Button size="sm" icon={<Square />} onClick={finish} loading={busy} disabled={busy} aria-label="Encerrar cronômetro">
+          <span className="max-sm:sr-only">Encerrar</span>
+        </Button>
+      </div>
+      {sheet}
+    </>
+  )
+}
+
+/**
+ * Cronômetro de estudo. Continua contando com o app fechado e pode ser pausado.
+ * Ao encerrar, a sessão é gravada na hora; o formulário que abre só complementa.
+ * Com `topic`, cronometra um assunto do Quadro de Estudos já definido.
+ * Sem `topic`, deixa escolher uma disciplina ou um assunto do quadro (sem digitar de novo).
+ */
+export function StudyTimer({ topic, compact }: { topic?: { id: string; title: string }; compact?: boolean }) {
+  const { timer, paused, saved, setSaved, busy, finish } = useRunningTimer()
+  const subjectOptions = useSubjectOptions()
+  const topicOptions = useStudyTopicOptions()
+  const label = useTimerLabel(timer, topic)
+  const [target, setTarget] = useState('')
+
+  useEffect(() => {
+    setMounted(1)
+    return () => setMounted(-1)
+  }, [])
 
   const sheet = (
     <SessionSheet
@@ -87,11 +174,6 @@ export function StudyTimer({ topic, compact }: { topic?: { id: string; title: st
   )
 
   if (timer) {
-    const label = timer.studyTopicId
-      ? (topicNames.get(timer.studyTopicId) ?? (timer.studyTopicId === topic?.id ? topic.title : undefined))
-      : timer.subjectId
-        ? subjectNames.get(timer.subjectId)
-        : undefined
     const otherTopic = topic && timer.studyTopicId !== topic.id
     return (
       <>
@@ -132,7 +214,7 @@ export function StudyTimer({ topic, compact }: { topic?: { id: string; title: st
           <Select aria-label="O que vai estudar" value={target} onChange={(e) => setTarget(e.target.value)} className={compact ? undefined : 'sm:w-64'}>
             <option value="">Estudo livre</option>
             {topicOptions.length > 0 && (
-              <optgroup label="Assuntos do Mapa de Estudos">
+              <optgroup label="Assuntos do Quadro de Estudos">
                 {topicOptions.map((o) => (
                   <option key={o.value} value={`a:${o.value}`}>
                     {o.label}

@@ -7,7 +7,7 @@ export type TimelineKind = 'estudo' | 'mapa' | 'tema' | 'exercicio' | 'projeto' 
 
 export const TIMELINE_KIND_LABEL: Record<TimelineKind, string> = {
   estudo: 'Estudo',
-  mapa: 'Mapa de Estudos',
+  mapa: 'Quadro de Estudos',
   tema: 'Tema investigado',
   exercicio: 'Exercício',
   projeto: 'Projeto',
@@ -64,9 +64,9 @@ export async function buildTimeline(): Promise<TimelineItem[]> {
     items.push({ at: `${day}T12:00:00.000Z`, kind: 'estudo', title: `${formatMinutes(d.minutes)} de estudo${d.subjects.size ? `: ${[...d.subjects].join(', ')}` : ''}`, path: '/academia?aba=estudo' })
   }
 
-  // Mapa de Estudos: cada movimentação e cada confirmação de domínio.
+  // Quadro de Estudos: cada movimentação e cada confirmação de domínio.
   for (const t of studyTopics) {
-    const path = `/academia/mapa/${t.id}`
+    const path = `/quadro/${t.id}`
     for (const m of t.history ?? []) {
       if (m.to) items.push({ at: m.at, kind: 'mapa', title: `"${t.title}" foi para ${stageLabel(m.to)}`, path })
       else items.push({ at: m.at, kind: 'mapa', title: `"${t.title}" saiu do quadro`, path })

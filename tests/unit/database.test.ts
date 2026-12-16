@@ -124,7 +124,7 @@ describe('preferências', () => {
 })
 
 describe('migração de um banco da versão 1', () => {
-  it('mantém os dados existentes e cria as tabelas novas (currículos, Mapa de Estudos)', async () => {
+  it('mantém os dados existentes e cria as tabelas novas (currículos, Quadro de Estudos)', async () => {
     const legacyName = `prisma-v1-${Math.random().toString(36).slice(2)}`
     // Banco criado só com a versão 1, como estaria num aparelho antigo.
     const v1 = new Dexie(legacyName)

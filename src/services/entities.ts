@@ -8,7 +8,7 @@ import { newId, nowIso } from '@/utils/ids'
  * como se chamam e para onde levam. Usado pelas ligações e pela linha do tempo.
  */
 export const LINKABLE = {
-  studyTopic: { table: 'studyTopics', label: 'Assunto do Mapa de Estudos', plural: 'Mapa de Estudos', title: (r: Rec) => str(r.title), path: (id: Id) => `/academia/mapa/${id}` },
+  studyTopic: { table: 'studyTopics', label: 'Assunto do Quadro de Estudos', plural: 'Quadro de Estudos', title: (r: Rec) => str(r.title), path: (id: Id) => `/quadro/${id}` },
   discoveryTopic: { table: 'discoveryTopics', label: 'Tema do Discovery', plural: 'Temas', title: (r: Rec) => str(r.title), path: (id: Id) => `/discovery/tema/${id}` },
   creativeExercise: { table: 'creativeExercises', label: 'Exercício', plural: 'Exercícios', title: (r: Rec) => str(r.name), path: (id: Id) => `/laboratorio/exercicio/${id}` },
   visualEntry: { table: 'visualEntries', label: 'Registro visual', plural: 'Diário Visual', title: (r: Rec) => str(r.title), path: (id: Id) => `/diario/${id}` },
@@ -113,7 +113,7 @@ function extraTables(type: EntityType) {
     case 'portfolioProject':
       return [db.projectSections]
     case 'subject':
-      return [db.academicTasks, db.studySessions, db.studyTopics]
+      return [db.academicTasks, db.studySessions, db.studyTopics, db.studyEvents]
     case 'course':
       return [db.subjects]
     default:

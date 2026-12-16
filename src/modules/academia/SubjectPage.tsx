@@ -1,3 +1,4 @@
+import { ScheduleLine } from '@/modules/calendario/components'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -64,6 +65,9 @@ export function SubjectPage() {
           </Button>
         }
       />
+      <div className="-mt-4 mb-4">
+        <ScheduleLine subjectId={subject.id} />
+      </div>
       {area && (
         <p className="-mt-3 mb-4 text-sm text-muted">
           Área: <Link to={`/academia/area/${area.id}`} className="text-ink hover:text-accent">{area.name}</Link>
@@ -81,7 +85,7 @@ export function SubjectPage() {
           <ul className="flex flex-col divide-y divide-line border-y border-line">
             {topics.map((t) => (
               <li key={t.id}>
-                <Link to={`/academia/mapa/${t.id}`} className="flex items-center gap-3 py-3 hover:text-accent">
+                <Link to={`/quadro/${t.id}`} className="flex items-center gap-3 py-3 hover:text-accent">
                   <span className="min-w-0 flex-1">{t.title}</span>
                   <span className="text-sm text-muted">{t.stage ? stageLabel(t.stage) : 'Fora do quadro'}</span>
                 </Link>
@@ -89,7 +93,7 @@ export function SubjectPage() {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted">Nenhum assunto ligado a esta disciplina. Os assuntos ficam no Mapa de Estudos, com etapa, sessões e anotações próprias.</p>
+          <p className="text-sm text-muted">Nenhum assunto ligado a esta disciplina. Os assuntos ficam no Quadro de Estudos, com etapa, sessões e anotações próprias.</p>
         )}
       </Section>
       {subject.notes && <TextBlock label="Anotações">{subject.notes}</TextBlock>}

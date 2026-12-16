@@ -21,7 +21,7 @@ test('Academia: formação, disciplina, atividade e sessão de estudo', async ({
   await page.getByRole('dialog').getByRole('button', { name: 'Adicionar' }).click()
   await page.getByRole('link', { name: /Semiótica/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Semiótica' })).toBeVisible()
-  // Os conteúdos viram assuntos do Mapa de Estudos, ligados à disciplina.
+  // Os conteúdos viram assuntos do Quadro de Estudos, ligados à disciplina.
   await expect(page.getByRole('link', { name: /Ícone, índice e símbolo/ })).toBeVisible()
 
   // Atividade dentro da disciplina, depois concluída.

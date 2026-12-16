@@ -76,7 +76,7 @@ export async function startAttempt(exerciseId: Id, database: PrismaDB = defaultD
 
 /**
  * Transforma uma tentativa concluída em projeto de portfólio, em rascunho.
- * Se o exercício nasceu de um assunto do Mapa de Estudos, o projeto também fica ligado a ele.
+ * Se o exercício nasceu de um assunto do Quadro de Estudos, o projeto também fica ligado a ele.
  */
 export async function attemptToProject(exercise: CreativeExercise, attempt: ExerciseAttempt): Promise<Id> {
   const topics = await relatedIds('creativeExercise', exercise.id, 'studyTopic')

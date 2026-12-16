@@ -133,7 +133,7 @@ function PathTab() {
   )
 }
 
-/** Números reais do Mapa de Estudos (desde o começo). */
+/** Números reais do Quadro de Estudos (desde o começo). */
 function StudyMapSection() {
   const stats = useLiveQuery(() => computeStudyMapStats(), [])
   if (!stats) return null
@@ -141,9 +141,9 @@ function StudyMapSection() {
     <section aria-labelledby="mapa-evolucao" className="rounded-lg bg-surface p-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="mapa-evolucao" className="text-lg font-semibold">
-          Mapa de Estudos <span className="text-sm font-normal text-muted">desde o começo</span>
+          Quadro de Estudos <span className="text-sm font-normal text-muted">desde o começo</span>
         </h2>
-        <Link to="/academia?aba=mapa" className="text-sm text-muted hover:text-ink">
+        <Link to="/quadro" className="text-sm text-muted hover:text-ink">
           Abrir o mapa
         </Link>
       </div>

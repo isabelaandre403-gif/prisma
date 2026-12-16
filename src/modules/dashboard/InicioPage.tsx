@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Aperture, BookPlus, ListPlus } from 'lucide-react'
+import { Aperture, BookPlus, CalendarDays } from 'lucide-react'
 import { db } from '@/database/db'
 import { NAV_ITEMS } from '@/app/router/navigation'
 import { SpectrumRule, Wordmark } from '@/components/ui/Spectrum'
@@ -12,8 +12,10 @@ import { ensureWeeklyTopic } from '@/services/discovery'
 import { NATURE_LABEL } from '@/services/portfolio'
 import { taskKindLabel, sortTasks } from '@/modules/academia/data'
 import { addDays, daysBetween, formatDay, formatLongDate, formatMinutes, greetingFor, startOfWeekIso, toIsoDay } from '@/utils/dates'
-import type { MediaAsset, StudyTopic } from '@/types/entities'
+import type { MediaAsset, StudyEvent, StudyTopic } from '@/types/entities'
 import { StudyTimer } from '@/modules/academia/StudyTimer'
+import { EventFormSheet, OccurrenceRow, OccurrenceSheet, useEventNames } from '@/modules/calendario/components'
+import { loadOccurrences } from '@/services/calendar'
 
 export function InicioPage() {
   const [weeklyReady, setWeeklyReady] = useState(false)
@@ -90,13 +92,15 @@ export function InicioPage() {
 
       <nav aria-label="Atalhos" className="-mx-5 mb-8 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
         <Shortcut to="/diario?novo=1" icon={<Aperture />} label="Registrar observação" />
-        <Shortcut to="/academia" icon={<ListPlus />} label="Ver agenda" />
+        <Shortcut to="/calendario" icon={<CalendarDays />} label="Calendário" />
         <Shortcut to="/repertorio?novo=1" icon={<BookPlus />} label="Nova referência" />
       </nav>
 
       <section aria-label="Estudar agora" className="mb-8">
         <StudyTimer />
       </section>
+
+      <TodayInCalendar today={today} />
 
       {weeklyReady && <WeeklyTopic compact />}
 
@@ -108,19 +112,19 @@ export function InicioPage() {
           </Block>
 
           {data.studying.length > 0 && (
-            <Block title="Estudando agora" to="/academia?aba=mapa&etapa=estudando">
+            <Block title="Estudando agora" to="/quadro?etapa=estudando">
               <TopicRows topics={data.studying} />
             </Block>
           )}
 
           {data.toReview.length > 0 && (
-            <Block title={`Preciso revisar${data.toReviewTotal > data.toReview.length ? ` (${data.toReviewTotal})` : ''}`} to="/academia?aba=mapa&etapa=revisar">
+            <Block title={`Preciso revisar${data.toReviewTotal > data.toReview.length ? ` (${data.toReviewTotal})` : ''}`} to="/quadro?etapa=revisar">
               <TopicRows topics={data.toReview} />
             </Block>
           )}
 
           {(data.priorities.length > 0 || data.planPriorities.length > 0) && (
-            <Block title="Prioridades atuais" to="/academia">
+            <Block title="Prioridades atuais" to="/academia?aba=agenda">
               {data.priorities.length > 0 && (
                 <RowList>
                   {data.priorities.map((t) => {
@@ -128,7 +132,7 @@ export function InicioPage() {
                     return (
                       <li key={t.id}>
                         <ListRow
-                          to={t.subjectId ? `/academia/disciplina/${t.subjectId}` : '/academia'}
+                          to={t.subjectId ? `/academia/disciplina/${t.subjectId}` : '/academia?aba=agenda'}
                           title={t.title}
                           meta={`${taskKindLabel(t.kind)}${t.subjectId && data.subjectName.get(t.subjectId) ? ` em ${data.subjectName.get(t.subjectId)}` : ''}`}
                           trailing={<Badge tone={diff < 0 ? 'alerta' : diff <= 2 ? 'luz' : 'neutro'}>{diff < 0 ? `prazo foi ${formatDay(t.dueDate!)}` : formatDay(t.dueDate!)}</Badge>}
@@ -241,7 +245,7 @@ function TopicRows({ topics }: { topics: StudyTopic[] }) {
     <RowList>
       {topics.map((t) => (
         <li key={t.id}>
-          <ListRow to={`/academia/mapa/${t.id}`} title={t.title} meta={t.area} />
+          <ListRow to={`/quadro/${t.id}`} title={t.title} meta={t.area} />
         </li>
       ))}
     </RowList>
@@ -267,6 +271,46 @@ function Block({ title, to, children }: { title: string; to: string; children: R
         </Link>
       </div>
       {children}
+    </section>
+  )
+}
+
+/** Estudos agendados para hoje no Calendário, com o botão de começar. */
+function TodayInCalendar({ today }: { today: string }) {
+  const occurrences = useLiveQuery(() => loadOccurrences(today, today), [today])
+  const name = useEventNames()
+  const [opened, setOpened] = useState<string | null>(null)
+  const [form, setForm] = useState<Partial<StudyEvent> | null>(null)
+  if (!occurrences) return null
+  const open = opened ? (occurrences.find((o) => o.event.id === opened) ?? null) : null
+  return (
+    <section aria-labelledby="hoje-calendario" className="mb-8">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 id="hoje-calendario" className="font-display text-xl">
+          Hoje no Calendário
+        </h2>
+        <Link to="/calendario" className="text-sm text-muted hover:text-ink">
+          Ver semana
+        </Link>
+      </div>
+      {occurrences.length === 0 ? (
+        <p className="text-sm text-muted">
+          Nada agendado para hoje.{' '}
+          <Link to="/calendario?novo=1" className="text-accent underline-offset-2 hover:underline">
+            Agendar um estudo
+          </Link>
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-1.5">
+          {occurrences.map((o) => (
+            <li key={o.event.id}>
+              <OccurrenceRow occurrence={o} title={name(o.event)} onOpen={() => setOpened(o.event.id)} showStart />
+            </li>
+          ))}
+        </ul>
+      )}
+      <OccurrenceSheet occurrence={open} onClose={() => setOpened(null)} onEdit={(e) => setForm(e)} />
+      <EventFormSheet open={form !== null} onClose={() => setForm(null)} record={form ?? undefined} />
     </section>
   )
 }

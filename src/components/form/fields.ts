@@ -6,7 +6,7 @@ import { z } from 'zod'
  * Campos opcionais vazios viram `undefined`: nada é preenchido por conta própria.
  */
 
-export type FieldType = 'combo' | 'text' | 'textarea' | 'date' | 'number' | 'select' | 'list' | 'tags' | 'url' | 'email' | 'checkbox'
+export type FieldType = 'combo' | 'text' | 'textarea' | 'date' | 'time' | 'number' | 'select' | 'list' | 'tags' | 'url' | 'email' | 'checkbox'
 
 export interface FieldDef {
   name: string
@@ -45,6 +45,7 @@ export function buildSchema(fields: FieldDef[]) {
     let s = z.string()
     if (f.required) s = s.refine((v) => !isBlank(v), `Preencha ${f.label.toLowerCase()}.`)
     if (f.maxLength) s = s.refine((v) => v.trim().length <= f.maxLength!, `Use até ${f.maxLength} caracteres.`)
+    if (f.type === 'time') s = s.refine((v) => isBlank(v) || /^([01]\d|2[0-3]):[0-5]\d$/.test(v.trim()), 'Use o formato HH:MM, por exemplo 19:30.')
     if (f.type === 'email') s = s.refine((v) => isBlank(v) || z.email().safeParse(v.trim()).success, 'Confira o e-mail.')
     if (f.type === 'url')
       s = s.refine((v) => isBlank(v) || /^https?:\/\/\S+\.\S+/i.test(v.trim()), 'Use um endereço completo, começando com https://')

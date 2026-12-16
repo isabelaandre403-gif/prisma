@@ -44,7 +44,7 @@ export function TopicFormSheet({
           await updateStudyTopic(topic.id, patch as Partial<StudyTopicInput>)
         } else {
           const created = await createStudyTopic({ ...d, subtopics: (d.subtopics as string[] | undefined) ?? [] } as StudyTopicInput)
-          if (openAfterCreate) navigate(`/academia/mapa/${created.id}`)
+          if (openAfterCreate) navigate(`/quadro/${created.id}`)
         }
       }}
     />

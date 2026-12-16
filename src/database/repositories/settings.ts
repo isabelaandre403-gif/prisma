@@ -13,9 +13,9 @@ export const settingsSchema = {
   persistenceAsked: z.boolean().default(false),
   dismissedSuggestions: z.array(z.string()).default([]),
   lastBackupAt: z.string().nullable().default(null),
-  /** Assuntos da biblioteca do Mapa de Estudos que a usuária excluiu (não voltam sozinhos). */
+  /** Assuntos da biblioteca do Quadro de Estudos que a usuária excluiu (não voltam sozinhos). */
   studyMapRemovedLibraryKeys: z.array(z.string()).default([]),
-  /** Pacotes de assuntos prontos ativos no Mapa de Estudos (por exemplo, "marketing"). */
+  /** Pacotes de assuntos prontos ativos no Quadro de Estudos (por exemplo, "marketing"). */
   studyLibraryPacks: z.array(z.string()).default([]),
 } as const
 
