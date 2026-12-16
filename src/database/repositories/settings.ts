@@ -15,12 +15,8 @@ export const settingsSchema = {
   lastBackupAt: z.string().nullable().default(null),
   /** Assuntos da biblioteca do Mapa de Estudos que a usuária excluiu (não voltam sozinhos). */
   studyMapRemovedLibraryKeys: z.array(z.string()).default([]),
-  /** Última vez que a usuária marcou a parede física como atualizada. */
-  studyMapWallSyncedAt: z.string().nullable().default(null),
-  /** Post-its a retirar da parede: assuntos excluídos que estavam no quadro. */
-  studyMapWallRemovals: z
-    .array(z.object({ title: z.string(), stage: z.string(), at: z.string() }))
-    .default([]),
+  /** Pacotes de assuntos prontos ativos no Mapa de Estudos (por exemplo, "marketing"). */
+  studyLibraryPacks: z.array(z.string()).default([]),
 } as const
 
 export type SettingKey = keyof typeof settingsSchema

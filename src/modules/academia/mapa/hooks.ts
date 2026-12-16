@@ -1,13 +1,27 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/database/db'
-import { STUDY_AREAS } from '@/data/study-map'
 
-/** Áreas conhecidas: as da biblioteca e as criadas pela usuária. */
+/** Nomes das áreas em uso (não arquivadas), em ordem alfabética. */
 export function useStudyAreas(): string[] {
   return (
     useLiveQuery(async () => {
-      const used = (await db.studyTopics.orderBy('area').uniqueKeys()) as string[]
-      return [...STUDY_AREAS, ...used.filter((a) => !STUDY_AREAS.includes(a)).sort((a, b) => a.localeCompare(b, 'pt-BR'))]
-    }, []) ?? STUDY_AREAS
+      const areas = await db.areas.toArray()
+      return areas
+        .filter((a) => !a.archived)
+        .map((a) => a.name)
+        .sort((a, b) => a.localeCompare(b, 'pt-BR'))
+    }, []) ?? []
+  )
+}
+
+/** Quantos subtemas (assuntos filhos) cada assunto tem. */
+export function useSubtopicCounts(): Map<string, number> {
+  return (
+    useLiveQuery(async () => {
+      const counts = new Map<string, number>()
+      const children = await db.studyTopics.where('parentId').above('').toArray()
+      for (const c of children) counts.set(c.parentId!, (counts.get(c.parentId!) ?? 0) + 1)
+      return counts
+    }, []) ?? new Map<string, number>()
   )
 }

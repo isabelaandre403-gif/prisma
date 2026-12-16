@@ -1,18 +1,20 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Pencil, Plus } from 'lucide-react'
 import { db } from '@/database/db'
 import { repositories } from '@/database/repositories'
 import type { AcademicTask } from '@/types/entities'
 import { PageHeader, Section } from '@/components/layout/PageHeader'
-import { BackLink, BulletList, TextBlock } from '@/components/ui/Collection'
+import { BackLink, TextBlock } from '@/components/ui/Collection'
 import { Button } from '@/components/ui/Button'
 import { EntityFormSheet } from '@/components/form/EntityForm'
 import { useDeleteAction } from '@/hooks/useDeleteAction'
 import { formatMinutes } from '@/utils/dates'
 import { deleteSubject, sortTasks, subjectFields, withOptions } from './data'
-import { useCourseOptions, useTaskFields } from './hooks'
+import { useAreaOptions, useCourseOptions, useTaskFields } from './hooks'
+import { TopicFormSheet } from './mapa/TopicFormSheet'
+import { stageLabel } from '@/services/studyMap'
 import { TaskList } from './TaskList'
 import { NotFoundPage } from '@/app/router/NotFoundPage'
 
@@ -22,19 +24,33 @@ export function SubjectPage() {
   const [editing, setEditing] = useState(false)
   const [addingTask, setAddingTask] = useState(false)
   const courseOptions = useCourseOptions()
+  const areaOptions = useAreaOptions()
+  const [addingTopic, setAddingTopic] = useState(false)
   const taskFields = useTaskFields()
   const remove = useDeleteAction()
 
   const data = useLiveQuery(async () => {
     const subject = await db.subjects.get(id)
     if (!subject) return { subject: null }
-    const [tasks, sessions] = await Promise.all([db.academicTasks.where('subjectId').equals(id).toArray(), db.studySessions.where('subjectId').equals(id).toArray()])
-    return { subject, tasks, minutes: sessions.reduce((s, x) => s + x.minutes, 0), sessions: sessions.length }
+    const [tasks, sessions, topics, area] = await Promise.all([
+      db.academicTasks.where('subjectId').equals(id).toArray(),
+      db.studySessions.where('subjectId').equals(id).toArray(),
+      db.studyTopics.where('subjectId').equals(id).toArray(),
+      subject.areaId ? db.areas.get(subject.areaId) : undefined,
+    ])
+    return {
+      subject,
+      tasks,
+      minutes: sessions.reduce((s, x) => s + x.minutes, 0),
+      sessions: sessions.length,
+      topics: topics.filter((t) => !t.parentId).sort((a, b) => a.title.localeCompare(b.title, 'pt-BR')),
+      area,
+    }
   }, [id])
 
   if (!data) return null
   if (!data.subject) return <NotFoundPage />
-  const { subject, tasks = [], minutes = 0, sessions = 0 } = data
+  const { subject, tasks = [], minutes = 0, sessions = 0, topics = [], area } = data
 
   return (
     <>
@@ -48,8 +64,33 @@ export function SubjectPage() {
           </Button>
         }
       />
-      <Section title="Conteúdos">
-        {subject.contents?.length ? <BulletList items={subject.contents} /> : <p className="text-sm text-muted">Nenhum conteúdo listado. Use Editar para adicionar.</p>}
+      {area && (
+        <p className="-mt-3 mb-4 text-sm text-muted">
+          Área: <Link to={`/academia/area/${area.id}`} className="text-ink hover:text-accent">{area.name}</Link>
+        </p>
+      )}
+      <Section
+        title="Assuntos"
+        aside={
+          <Button variant="ghost" size="sm" icon={<Plus />} onClick={() => setAddingTopic(true)}>
+            Novo assunto
+          </Button>
+        }
+      >
+        {topics.length ? (
+          <ul className="flex flex-col divide-y divide-line border-y border-line">
+            {topics.map((t) => (
+              <li key={t.id}>
+                <Link to={`/academia/mapa/${t.id}`} className="flex items-center gap-3 py-3 hover:text-accent">
+                  <span className="min-w-0 flex-1">{t.title}</span>
+                  <span className="text-sm text-muted">{t.stage ? stageLabel(t.stage) : 'Fora do quadro'}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">Nenhum assunto ligado a esta disciplina. Os assuntos ficam no Mapa de Estudos, com etapa, sessões e anotações próprias.</p>
+        )}
       </Section>
       {subject.notes && <TextBlock label="Anotações">{subject.notes}</TextBlock>}
       <Section
@@ -67,7 +108,7 @@ export function SubjectPage() {
         open={editing}
         onClose={() => setEditing(false)}
         title="Editar disciplina"
-        fields={withOptions(subjectFields, 'courseId', courseOptions)}
+        fields={withOptions(withOptions(subjectFields, 'courseId', courseOptions), 'areaId', areaOptions)}
         record={subject}
         onSubmit={async (d) => {
           await repositories.subjects.update(subject.id, d)
@@ -99,6 +140,13 @@ export function SubjectPage() {
         onSubmit={async (d) => {
           await repositories.academicTasks.create({ ...(d as Omit<AcademicTask, 'id' | 'createdAt' | 'updatedAt' | 'done'>), subjectId: subject.id, done: false })
         }}
+      />
+      <TopicFormSheet
+        open={addingTopic}
+        onClose={() => setAddingTopic(false)}
+        defaults={{ subjectId: subject.id, area: area?.name ?? '' }}
+        defaultStage={undefined}
+        openAfterCreate={false}
       />
     </>
   )

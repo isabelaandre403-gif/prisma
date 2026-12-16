@@ -21,7 +21,7 @@ export function useCourseOptions() {
     useLiveQuery(async () => {
       const [courses, institutions] = await Promise.all([db.courses.toArray(), db.institutions.toArray()])
       const inst = new Map(institutions.map((i) => [i.id, i.name]))
-      return courses.map((c) => ({ value: c.id, label: c.institutionId ? `${c.name} — ${inst.get(c.institutionId) ?? ''}` : c.name }))
+      return courses.map((c) => ({ value: c.id, label: c.institutionId ? `${c.name} — ${inst.get(c.institutionId) ?? ''}` : c.kind === 'independente' ? `${c.name} (trilha)` : c.name }))
     }, []) ?? []
   )
 }
@@ -57,4 +57,17 @@ export function useTaskFields(includeArchived = false, includeTopic?: string) {
   const subjects = useSubjectOptions(includeArchived)
   const topics = useStudyTopicOptions(includeTopic)
   return withOptions(withOptions(taskFields, 'subjectId', subjects), 'studyTopicId', topics)
+}
+
+/** Áreas de interesse como opções de formulário (as arquivadas só se já escolhidas). */
+export function useAreaOptions(include?: string) {
+  return (
+    useLiveQuery(async () => {
+      const areas = await db.areas.toArray()
+      return areas
+        .filter((a) => !a.archived || a.id === include)
+        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+        .map((a) => ({ value: a.id, label: a.name }))
+    }, [include]) ?? []
+  )
 }

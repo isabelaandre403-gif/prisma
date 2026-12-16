@@ -15,7 +15,27 @@ export interface StudyLibraryItem {
   postIt?: string
 }
 
+/**
+ * Pacotes de assuntos prontos. Nenhum é obrigatório: a pessoa escolhe quais
+ * adicionar ao seu Mapa de Estudos (Biblioteca > Pacotes de assuntos).
+ */
+export interface StudyPack {
+  id: string
+  name: string
+  description: string
+}
+
+export const STUDY_PACKS: StudyPack[] = [
+  {
+    id: 'marketing',
+    name: 'Marketing e Publicidade',
+    description: '152 assuntos em 12 áreas: fundamentos, planejamento, branding, publicidade, consumidor, digital, mídia, dados, direção criativa e mais.',
+  },
+]
+
 export interface StudyLibraryArea {
+  /** Pacote a que a área pertence. */
+  pack: string
   id: string
   letter: string
   name: string
@@ -23,6 +43,7 @@ export interface StudyLibraryArea {
 }
 
 const area = (id: string, letter: string, name: string, items: [string, string, string?][]): StudyLibraryArea => ({
+  pack: 'marketing',
   id,
   letter,
   name,
@@ -211,4 +232,4 @@ export const STUDY_LIBRARY: StudyLibraryArea[] = [
 export const STUDY_AREAS = STUDY_LIBRARY.map((a) => a.name)
 
 /** Lista plana da biblioteca, com a área de cada assunto. */
-export const STUDY_LIBRARY_ITEMS = STUDY_LIBRARY.flatMap((a) => a.items.map((i) => ({ ...i, area: a.name })))
+export const STUDY_LIBRARY_ITEMS = STUDY_LIBRARY.flatMap((a) => a.items.map((i) => ({ ...i, area: a.name, pack: a.pack })))

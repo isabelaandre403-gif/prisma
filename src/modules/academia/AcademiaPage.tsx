@@ -5,7 +5,8 @@ import { AgendaTab } from './tabs/AgendaTab'
 import { DisciplinasTab } from './tabs/DisciplinasTab'
 import { EstudoTab } from './tabs/EstudoTab'
 import { PlanosTab } from './tabs/PlanosTab'
-import { FormacaoTab } from './tabs/FormacaoTab'
+import { AreasTab } from './tabs/AreasTab'
+import { AreaPage } from './AreaPage'
 import { ProcessosTab } from './tabs/ProcessosTab'
 import { SubjectPage } from './SubjectPage'
 import { ExamPage } from './ExamPage'
@@ -18,7 +19,7 @@ const TABS = [
   { value: 'disciplinas', label: 'Disciplinas' },
   { value: 'estudo', label: 'Estudo' },
   { value: 'planos', label: 'Planos' },
-  { value: 'formacao', label: 'Formação' },
+  { value: 'formacao', label: 'Áreas e trilhas' },
   { value: 'processos', label: 'Processos seletivos' },
 ] as const
 
@@ -31,6 +32,7 @@ export function AcademiaPage() {
       <Route path="disciplina/:id" element={<SubjectPage />} />
       <Route path="processo/:id" element={<ExamPage />} />
       <Route path="mapa/:id" element={<StudyTopicPage />} />
+      <Route path="area/:id" element={<AreaPage />} />
     </Routes>
   )
 }
@@ -42,14 +44,14 @@ function AcademiaHome() {
   )
   return (
     <>
-      <PageHeader title="Academia" description="Formação, disciplinas, prazos, sessões de estudo, Mapa de Estudos e processos seletivos." />
+      <PageHeader title="Academia" description="Suas áreas de interesse, formações e trilhas, disciplinas, prazos, sessões de estudo e o Mapa de Estudos." />
       <Tabs label="Seções da Academia" tabs={[...TABS]} value={tab} onChange={setTab} />
       {tab === 'agenda' && <AgendaTab />}
       {tab === 'mapa' && <MapaTab />}
       {tab === 'disciplinas' && <DisciplinasTab />}
       {tab === 'estudo' && <EstudoTab />}
       {tab === 'planos' && <PlanosTab />}
-      {tab === 'formacao' && <FormacaoTab />}
+      {tab === 'formacao' && <AreasTab />}
       {tab === 'processos' && <ProcessosTab />}
     </>
   )

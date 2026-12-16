@@ -26,8 +26,8 @@ export function AreaTag({ area, className }: { area: string; className?: string 
   return <span className={cx('inline-block max-w-full rounded-md border border-line bg-surface/70 px-2 py-0.5 text-xs leading-snug text-muted', className)}>{area}</span>
 }
 
-/** Cartão do quadro: título do post-it, área e pouca coisa mais. */
-export function TopicCard({ topic, onMove, draggable }: { topic: StudyTopic; onMove: () => void; draggable?: boolean }) {
+/** Cartão do quadro: título curto, área e pouca coisa mais. */
+export function TopicCard({ topic, onMove, draggable, subtopics = 0 }: { topic: StudyTopic; onMove: () => void; draggable?: boolean; subtopics?: number }) {
   const title = postItTitle(topic)
   return (
     <div
@@ -42,10 +42,10 @@ export function TopicCard({ topic, onMove, draggable }: { topic: StudyTopic; onM
         <span className="block leading-snug font-medium">{title}</span>
       </Link>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <AreaTag area={topic.area} />
+        {topic.area && <AreaTag area={topic.area} />}
         {topic.priority === 'alta' && <span className="rounded-full bg-ink/10 px-2 py-0.5 text-xs font-medium">Prioridade alta</span>}
         {isMastered(topic.mastery) && <span className="rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success">Dominado</span>}
-        {topic.subtopics.length > 0 && <span className="text-xs text-muted">{topic.subtopics.length === 1 ? '1 subtema' : `${topic.subtopics.length} subtemas`}</span>}
+        {subtopics > 0 && <span className="text-xs text-muted">{subtopics === 1 ? '1 subtema' : `${subtopics} subtemas`}</span>}
       </div>
       <button
         type="button"

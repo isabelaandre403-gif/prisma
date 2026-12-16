@@ -20,6 +20,33 @@ export interface BaseRecord {
   updatedAt: IsoDate
 }
 
+/**
+ * Reservado para a sincronização entre aparelhos (fase 6): dono do registro e
+ * marcação de exclusão. Ainda não usados pelo app.
+ */
+export interface SyncFields {
+  ownerId?: Id
+  deletedAt?: IsoDate
+}
+
+/** Origem do conteúdo, sempre visível para a usuária. */
+export type ContentOrigin = 'biblioteca' | 'propria' | 'ia'
+
+// ---------------------------------------------------------------- Áreas
+
+/**
+ * Área de interesse (Física, Marketing, Matemática…). Organiza formações,
+ * trilhas, disciplinas e assuntos. Uma pessoa pode ter várias.
+ */
+export interface Area extends BaseRecord {
+  name: string
+  description?: string
+  /** O que a pessoa quer alcançar nesta área. */
+  goal?: string
+  level?: Difficulty
+  archived?: boolean
+}
+
 /** Dados que a usuária informa ao criar um registro (sem id e datas). */
 export type NewRecord<T extends BaseRecord> = Omit<T, keyof BaseRecord>
 
@@ -32,7 +59,13 @@ export interface Institution extends BaseRecord {
 
 export type CourseStatus = 'cursando' | 'trancado' | 'concluido' | 'pretendido' | 'interrompido'
 
+/** Formação formal (curso numa instituição) ou trilha independente criada pela própria pessoa. */
+export type CourseKind = 'formal' | 'independente'
+
 export interface Course extends BaseRecord {
+  /** Vazio em registros antigos: vale como formal. */
+  kind?: CourseKind
+  areaId?: Id
   institutionId?: Id
   name: string
   modality?: string // presencial, EAD, híbrido…
@@ -45,7 +78,9 @@ export interface Course extends BaseRecord {
 
 export interface Subject extends BaseRecord {
   courseId?: Id
+  areaId?: Id
   name: string
+  /** Antigo: lista de conteúdos em texto. Desde a versão 4 do banco, os conteúdos são assuntos (`StudyTopic` com `subjectId`). */
   contents?: string[]
   notes?: string
   archived?: boolean
@@ -151,10 +186,18 @@ export interface StudyTopic extends BaseRecord {
   libraryKey?: string
   origin: 'biblioteca' | 'propria'
   title: string
-  /** Título curto para escrever no post-it. Vazio: usa o título. */
+  /** Título curto para o cartão. Vazio: usa o título. */
   postItTitle?: string
   description?: string
+  /** Área a que o assunto pertence (fonte da verdade). */
+  areaId?: Id
+  /** Nome da área, mantido igual ao da tabela de áreas pelo serviço (para buscas e exibição). */
   area: string
+  /** Disciplina a que o assunto pertence, se houver. */
+  subjectId?: Id
+  /** Assunto do qual este é um subtema. */
+  parentId?: Id
+  /** Antigo: subtemas em texto. Desde a versão 4 do banco, subtemas são assuntos com `parentId`. */
   subtopics: string[]
   level?: Difficulty
   /** Etapa atual. Vazio: o assunto está só na biblioteca, fora do quadro. */
@@ -164,6 +207,7 @@ export interface StudyTopic extends BaseRecord {
   goals?: string
   doubts?: string
   notes?: string
+  /** Antigo: textos levados para `notes` na versão 4 do banco. Use o Repertório e as ligações. */
   references?: string[]
   links?: string[]
   exercises?: string[]
@@ -453,6 +497,7 @@ export interface DatabaseMetadata {
 }
 
 export type EntityType =
+  | 'area'
   | 'institution'
   | 'course'
   | 'subject'

@@ -70,7 +70,7 @@ export function ResumeList() {
             db.portfolioProjects.toArray(),
             db.careerProfile.toArray(),
             db.certifications.toArray(),
-            db.courses.toArray(),
+            db.courses.filter((c) => c.kind !== 'independente').toArray(),
             db.languages.toArray(),
           ])
           const s = suggestForObjective(objective, { experiences, skills, projects })
@@ -104,7 +104,7 @@ export function ResumeBuilder() {
       db.portfolioProjects.orderBy('order').toArray(),
       db.skills.toArray(),
       db.certifications.toArray(),
-      db.courses.toArray(),
+      db.courses.filter((c) => c.kind !== 'independente').toArray(),
       db.institutions.toArray(),
       db.languages.toArray(),
     ])

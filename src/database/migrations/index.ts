@@ -1,4 +1,5 @@
 import type { Transaction } from 'dexie'
+import { normalizeToV4 } from './v4'
 
 /**
  * Histórico de versões do banco local.
@@ -92,6 +93,22 @@ export const migrations: Migration[] = [
       // Mesmos índices da versão 1, mais o assunto do Mapa.
       studySessions: `${base}, subjectId, date, studyTopicId`,
       academicTasks: `${base}, subjectId, kind, dueDate, done, studyTopicId`,
+    },
+  },
+  {
+    version: 4,
+    description: 'Áreas de interesse; formações e trilhas por área; assuntos ligados a área, disciplina e assunto pai',
+    stores: {
+      areas: `${base}, name`,
+      courses: `${base}, institutionId, status, areaId, kind`,
+      subjects: `${base}, courseId, name, areaId`,
+      studyTopics: `${base}, &libraryKey, origin, area, stage, priority, areaId, subjectId, parentId`,
+    },
+    upgrade: async (tx) => {
+      await normalizeToV4((name) => tx.table(name))
+      // Quem já usava o app continua com a biblioteca de Marketing; instalações novas começam sem pacote.
+      const packs = await tx.table('settings').get('studyLibraryPacks')
+      if (!packs) await tx.table('settings').put({ key: 'studyLibraryPacks', value: ['marketing'], updatedAt: new Date().toISOString() })
     },
   },
 ]

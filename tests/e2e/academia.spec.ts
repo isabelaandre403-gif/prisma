@@ -2,12 +2,13 @@ import { expect, test } from '@playwright/test'
 
 test('Academia: formação, disciplina, atividade e sessão de estudo', async ({ page }) => {
   await page.goto('./#/academia?aba=formacao')
-  await page.getByRole('button', { name: 'Cadastrar formação' }).click()
+  await page.getByRole('button', { name: 'Cadastrar', exact: true }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Curso').fill('Publicidade e Propaganda')
+  await expect(dialog.getByLabel('Tipo')).toHaveValue('formal')
+  await dialog.getByLabel('Nome').fill('Publicidade e Propaganda')
   await dialog.getByLabel('Instituição').fill('Universidade Teste')
   await dialog.getByRole('button', { name: 'Cadastrar' }).click()
-  await expect(page.getByText('Formação salva.')).toBeVisible()
+  await expect(page.getByText('Salvo.')).toBeVisible()
   await expect(page.getByText('Publicidade e Propaganda')).toBeVisible()
 
   // Validação: disciplina sem nome não é salva.
@@ -16,11 +17,12 @@ test('Academia: formação, disciplina, atividade e sessão de estudo', async ({
   await page.getByRole('dialog').getByRole('button', { name: 'Adicionar' }).click()
   await expect(page.getByText('Preencha disciplina ou matéria.')).toBeVisible()
   await page.getByRole('dialog').getByLabel('Disciplina ou matéria').fill('Semiótica')
-  await page.getByRole('dialog').getByLabel('Conteúdos').fill('Signo\nÍcone, índice e símbolo')
+  await page.getByRole('dialog').getByLabel('Assuntos da disciplina').fill('Signo\nÍcone, índice e símbolo')
   await page.getByRole('dialog').getByRole('button', { name: 'Adicionar' }).click()
   await page.getByRole('link', { name: /Semiótica/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Semiótica' })).toBeVisible()
-  await expect(page.getByText('Ícone, índice e símbolo')).toBeVisible()
+  // Os conteúdos viram assuntos do Mapa de Estudos, ligados à disciplina.
+  await expect(page.getByRole('link', { name: /Ícone, índice e símbolo/ })).toBeVisible()
 
   // Atividade dentro da disciplina, depois concluída.
   await page.getByRole('button', { name: 'Adicionar' }).click()

@@ -11,7 +11,9 @@ import { Field, Input } from '@/components/ui/Field'
 import { useToast } from '@/components/feedback/ToastProvider'
 import { downloadBlob } from '@/services/media'
 import { formatBytes } from '@/services/storage'
-import { BackupError, backupFileName, deleteAllData, exportBackup, parseBackup, restoreBackup, summarize, type ParsedBackup, type RestoreMode } from '@/services/backup'
+import { BackupError, backupFileName, deleteAllData, exportBackup, parseBackup, restoreBackup, safetyCopyToZip, summarize, type ParsedBackup, type RestoreMode } from '@/services/backup'
+import { deleteSafetyCopy, safetyCopyInfo } from '@/database/safetyCopy'
+import { useConfirm } from '@/components/feedback/ConfirmProvider'
 import { formatDateTime } from '@/utils/dates'
 import { nowIso } from '@/utils/ids'
 
@@ -112,6 +114,8 @@ export function BackupSection() {
             {exporting !== null ? `Gerando backup… ${exporting}%` : 'Exportar backup'}
           </Button>
         </div>
+
+        <SafetyCopyBlock />
 
         <div>
           <p className="font-medium">Restaurar backup</p>
@@ -292,5 +296,68 @@ function DeleteAllSheet({ open, onClose, onExport }: { open: boolean; onClose: (
         </Field>
       </div>
     </Sheet>
+  )
+}
+
+/**
+ * Cópia automática feita antes da última atualização do banco. Aparece só
+ * quando existe. Pode ser baixada como backup (restaurável) ou apagada.
+ */
+function SafetyCopyBlock() {
+  const toast = useToast()
+  const confirm = useConfirm()
+  const [version, setVersion] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const info = useLiveQuery(() => safetyCopyInfo().catch(() => null), [version])
+  if (!info) return null
+  return (
+    <div className="rounded-lg border border-line p-4">
+      <p className="font-medium">Cópia de antes da atualização</p>
+      <p className="mt-1 text-sm text-muted">
+        Em {formatDateTime(info.createdAt)}, antes de atualizar o banco (versão {info.fromVersion} para {info.toVersion}), o PRISMA guardou uma cópia dos seus {info.records}{' '}
+        registros neste aparelho. Se algo não parecer certo depois da atualização, baixe e restaure esta cópia.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<Download />}
+          loading={busy}
+          onClick={async () => {
+            setBusy(true)
+            try {
+              const zip = await safetyCopyToZip()
+              if (zip) downloadBlob(zip.blob, `PRISMA-copia-antes-da-atualizacao-v${info.fromVersion}.zip`)
+            } catch {
+              toast.show({ tone: 'erro', message: 'Não foi possível gerar o arquivo da cópia.' })
+            } finally {
+              setBusy(false)
+            }
+          }}
+        >
+          Baixar como backup
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-danger"
+          icon={<Trash2 />}
+          onClick={async () => {
+            const ok = await confirm({
+              title: 'Apagar a cópia?',
+              message: 'A cópia de antes da atualização será apagada deste aparelho. Seus dados atuais não mudam.',
+              confirmLabel: 'Apagar cópia',
+              destructive: true,
+            })
+            if (!ok) return
+            await deleteSafetyCopy()
+            setVersion((v) => v + 1)
+            toast.show({ message: 'Cópia apagada.' })
+          }}
+        >
+          Apagar cópia
+        </Button>
+      </div>
+    </div>
   )
 }

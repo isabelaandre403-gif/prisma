@@ -113,7 +113,7 @@ function extraTables(type: EntityType) {
     case 'portfolioProject':
       return [db.projectSections]
     case 'subject':
-      return [db.academicTasks, db.studySessions]
+      return [db.academicTasks, db.studySessions, db.studyTopics]
     case 'course':
       return [db.subjects]
     default:

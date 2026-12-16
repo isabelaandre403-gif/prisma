@@ -6,6 +6,7 @@ import { createRepository } from './createRepository'
  * estes objetos com consultas próprias (por exemplo, tarefas por prazo).
  */
 export const repositories = {
+  areas: createRepository(db.areas),
   institutions: createRepository(db.institutions),
   courses: createRepository(db.courses),
   subjects: createRepository(db.subjects),

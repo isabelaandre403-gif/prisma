@@ -100,14 +100,24 @@ Cada `git push` para a branch `main` publica a nova versão. No celular, o PRISM
 
 `npm run preview:rede` mostra o app pela rede Wi-Fi em `http://IP-DO-COMPUTADOR:4173`. Serve para olhar a interface, mas sem HTTPS o Chrome não instala nem ativa o modo offline, e os dados ficam separados dos do app publicado.
 
+## Áreas de interesse
+
+Em **Academia > Áreas e trilhas**. O PRISMA não é só para uma área: cada pessoa cria as suas (Física, Marketing, Matemática, Engenharia Aeroespacial…).
+
+- **Área:** nome, objetivo e nível. A página da área junta os assuntos no quadro (por etapa), as disciplinas, as formações e trilhas e o tempo de estudo.
+- **Formação acadêmica ou trilha independente:** a formação é um curso numa instituição (entra no currículo); a trilha é um caminho que a pessoa monta sozinha.
+- **Disciplina:** pertence a uma área e, se quiser, a uma formação ou trilha. Os assuntos dela são assuntos do Mapa de Estudos.
+- Área com conteúdo não é excluída: pode ser arquivada, sem perder nada.
+
 ## Mapa de Estudos
 
-Em **Academia > Mapa de Estudos**, a versão digital do mural de cartolinas, com as seis etapas: Quero aprender, Na fila, Estudando agora, Preciso praticar, Já aprendi e Preciso revisar.
+Em **Academia > Mapa de Estudos**, o quadro com as seis etapas: Quero aprender, Na fila, Estudando agora, Preciso praticar, Já aprendi e Preciso revisar.
 
 - **Quadro:** Kanban com as seis colunas no computador (arrastar e soltar ou botão Mover). No celular, uma etapa por vez, com as etapas numa faixa rolável e setas.
-- **Biblioteca:** catálogo permanente com 152 assuntos em 12 áreas (A a L), mais os assuntos próprios. Os da biblioteca ficam fora do quadro até você escolher a etapa.
-- **Minha Parede:** as cartolinas com os post-its e a lista do que escrever, mover ou retirar na parede física desde a última vez que você tocou em "Já atualizei a parede".
-- **Página do assunto:** todos os campos do cartão, diário de estudo (o que estudei, aulas, dúvidas), sessões com cronômetro, leituras e materiais, confirmação de domínio, ligações e histórico de movimentações.
+- **Biblioteca:** todos os assuntos, próprios e de pacotes prontos, agrupados por área. Ficam fora do quadro até você escolher a etapa.
+- **Pacotes de assuntos prontos:** opcionais. O de Marketing e Publicidade tem 152 assuntos em 12 áreas e entra com o botão "Adicionar pacote". Instalações novas começam sem pacote; quem já usava o app continua com ele.
+- **Assunto:** área, disciplina (opcional), etapa, prioridade, nível, descrição, dúvidas, anotações, links, diário de estudo, sessões com cronômetro, leituras e materiais, confirmação de domínio, ligações e histórico.
+- **Subtemas:** cada subtema é um assunto próprio (com etapa, sessões e anotações), listado na página do assunto principal.
 - **Integrações:** desafio prático no Laboratório, projeto no Portfólio, "Adicionar ao Mapa de Estudos" no Discovery e números reais na Evolução.
 
 ## Cronômetro de estudo
@@ -127,7 +137,8 @@ No Início, em **Academia > Estudo** e na página de cada assunto do Mapa.
 - A tabela `databaseMetadata` registra a versão atual, a data de criação e quando cada migração foi aplicada.
 - Fotos, áudios e anexos ficam como `Blob` na tabela `mediaAssets`, com o dono indicado em `ownerType` e `ownerId`.
 - Relações entre módulos (tema ↔ exercício, referência ↔ projeto, assunto do Mapa ↔ desafio etc.) ficam na tabela `relations`.
-- Versão atual do banco: **3**. A versão 3 criou a tabela `studyTopics` (Mapa de Estudos) e o índice `studyTopicId` em `studySessions` e `academicTasks`.
+- Versão atual do banco: **4**. A versão 3 criou a tabela `studyTopics` (Mapa de Estudos). A versão 4 criou a tabela `areas` e ligou formações, disciplinas e assuntos a elas (`areaId`), assuntos a disciplinas (`subjectId`) e subtemas ao assunto principal (`parentId`). A conversão está em `src/database/migrations/v4.ts` e também é aplicada a backups antigos ao restaurar.
+- **Cópia antes de atualizar:** quando o banco do aparelho é de uma versão anterior, o app copia tudo para um banco separado (`prisma-copia-seguranca`) antes de atualizar. Em Configurações > Backup, a cópia pode ser baixada como backup (restaurável) ou apagada. "Excluir todos os dados" também a apaga.
 - Erros de leitura e gravação viram mensagens claras para a usuária (`src/database/errors.ts`), por exemplo quando acaba o espaço.
 
 ## Política de armazenamento

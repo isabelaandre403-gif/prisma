@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import Dexie from 'dexie'
 import { PrismaDB } from '@/database/db'
-import { migrations } from '@/database/migrations'
+import { CURRENT_SCHEMA_VERSION, migrations } from '@/database/migrations'
 import { createRepository } from '@/database/repositories/createRepository'
 import { createSettingsRepository } from '@/database/repositories/settings'
 import { STUDY_LIBRARY, STUDY_LIBRARY_ITEMS } from '@/data/study-map'
@@ -11,11 +11,9 @@ import {
   addDiscoveryTopicToMap,
   addLogEntry,
   computeStudyMapStats,
-  computeWallChanges,
   createChallengeFromTopic,
   createStudyTopic,
   deleteStudyTopic,
-  markWallSynced,
   moveStudyTopic,
   setMastery,
   STAGES,
@@ -30,6 +28,8 @@ async function fresh() {
   const d = new PrismaDB(`mapa-${Math.random().toString(36).slice(2)}`)
   await d.open()
   open.push(d)
+  // Estes testes usam a biblioteca de Marketing, que agora é um pacote opcional.
+  await createSettingsRepository(d).set('studyLibraryPacks', ['marketing'])
   return d
 }
 
@@ -153,39 +153,12 @@ describe('Discovery → Mapa', () => {
     expect(a.created).toBe(true)
     expect(b).toEqual({ id: a.id, created: false })
     const st = (await db.studyTopics.get(a.id))!
-    expect(st).toMatchObject({ stage: 'quero-aprender', area: 'Design', subtopics: ['Normas', 'Contraste'] })
+    expect(st).toMatchObject({ stage: 'quero-aprender', area: 'Design', goals: '- Normas\n- Contraste' })
+    expect(st.areaId).toBe((await db.areas.filter((x) => x.name === 'Design').first())?.id)
   })
 })
 
-describe('parede física', () => {
-  it('lista o que escrever, mover e retirar desde a última atualização', async () => {
-    const a = await createStudyTopic({ title: 'SEO', area: 'Marketing Digital', stage: 'na-fila' }, db)
-    const b = await createStudyTopic({ title: 'Código de Defesa do Consumidor', postItTitle: 'CDC', area: 'Legislação', stage: 'quero-aprender' }, db)
-    let changes = computeWallChanges(await db.studyTopics.toArray(), null)
-    expect(changes.map((c) => c.kind)).toEqual(['escrever', 'escrever'])
-    expect(changes.map((c) => c.title)).toContain('CDC')
-
-    await tick()
-    await markWallSynced(db)
-    const settings = createSettingsRepository(db)
-    const synced = await settings.get('studyMapWallSyncedAt')
-    expect(computeWallChanges(await db.studyTopics.toArray(), synced)).toEqual([])
-
-    await tick()
-    await moveStudyTopic(a.id, 'estudando', db)
-    await moveStudyTopic(a.id, 'praticar', db)
-    await moveStudyTopic(b.id, undefined, db)
-    const c = await createStudyTopic({ title: 'Branding', area: 'Branding', stage: 'quero-aprender' }, db)
-    await deleteStudyTopic(c.id, db) // nunca foi para a parede: nada a retirar
-    changes = computeWallChanges(await db.studyTopics.toArray(), synced, await settings.get('studyMapWallRemovals'))
-    expect(changes).toHaveLength(2)
-    expect(changes.find((x) => x.title === 'SEO')).toMatchObject({ kind: 'mover', from: 'na-fila', to: 'praticar' })
-    expect(changes.find((x) => x.title === 'CDC')).toMatchObject({ kind: 'retirar', from: 'quero-aprender' })
-
-    await deleteStudyTopic(a.id, db) // estava na parede (em "Na fila")
-    expect(await settings.get('studyMapWallRemovals')).toMatchObject([{ title: 'SEO', stage: 'na-fila' }])
-  })
-
+describe('exclusão', () => {
   it('excluir mantém as sessões de estudo, só sem o vínculo', async () => {
     const t = await createStudyTopic({ title: 'GA4', area: 'Dados', stage: 'estudando' }, db)
     const s = await createRepository(db.studySessions).create({ date: '2026-12-15', minutes: 30, studyTopicId: t.id })
@@ -197,7 +170,7 @@ describe('parede física', () => {
 })
 
 describe('banco e backup', () => {
-  it('migra da versão 2 para a 3 sem perder dados', async () => {
+  it('migra da versão 2 para a atual sem perder dados', async () => {
     const name = `mapa-mig-${Math.random().toString(36).slice(2)}`
     const old = new Dexie(name)
     for (const m of migrations.filter((x) => x.version <= 2)) old.version(m.version).stores(m.stores)
@@ -209,7 +182,7 @@ describe('banco e backup', () => {
     const upgraded = new PrismaDB(name)
     await upgraded.open()
     open.push(upgraded)
-    expect(upgraded.verno).toBe(3)
+    expect(upgraded.verno).toBe(CURRENT_SCHEMA_VERSION)
     expect((await upgraded.studySessions.get('s1'))?.minutes).toBe(40)
     expect((await upgraded.goals.get('g1'))?.title).toBe('Meta antiga')
     expect(await upgraded.studySessions.where('studyTopicId').equals('nada').count()).toBe(0)
@@ -223,11 +196,13 @@ describe('banco e backup', () => {
     await addLogEntry(swot.id, 'estudei', 'Forças e fraquezas', db)
     const own = await createStudyTopic({ title: 'Meu assunto', area: 'Outra', stage: 'na-fila', subtopics: ['a', 'b'] }, db)
     const { blob, manifest } = await exportBackup(db)
-    expect(manifest.tables.studyTopics?.count).toBe(STUDY_LIBRARY_ITEMS.length + 1)
+    // Os dois subtemas viram assuntos filhos.
+    expect(manifest.tables.studyTopics?.count).toBe(STUDY_LIBRARY_ITEMS.length + 3)
 
     const target = await fresh()
     await restoreBackup(await parseBackup(new Blob([await blob.arrayBuffer()])), 'substituir', target)
-    expect((await target.studyTopics.get(own.id))?.subtopics).toEqual(['a', 'b'])
+    expect((await target.studyTopics.where('parentId').equals(own.id).toArray()).map((t) => t.title).sort()).toEqual(['a', 'b'])
+    expect(await target.areas.count()).toBe(13)
     const back = (await target.studyTopics.get(swot.id))!
     expect(back.stage).toBe('estudando')
     expect(back.log?.[0]?.text).toBe('Forças e fraquezas')

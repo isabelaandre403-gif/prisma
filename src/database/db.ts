@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type {
   AcademicTask,
+  Area,
   CareerProfile,
   Certification,
   Collection,
@@ -38,6 +39,7 @@ import { CURRENT_SCHEMA_VERSION, migrations } from './migrations'
 export const DB_NAME = 'prisma'
 
 export class PrismaDB extends Dexie {
+  areas!: EntityTable<Area, 'id'>
   institutions!: EntityTable<Institution, 'id'>
   courses!: EntityTable<Course, 'id'>
   subjects!: EntityTable<Subject, 'id'>
@@ -121,6 +123,7 @@ export const db = new PrismaDB()
 
 /** Tabelas de conteúdo da usuária (exclui configurações e metadados). */
 export const CONTENT_TABLES = [
+  'areas',
   'institutions',
   'courses',
   'subjects',

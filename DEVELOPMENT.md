@@ -2,7 +2,13 @@
 
 ## Etapa atual
 
-**Fase 1 da auditoria (correções e estabilização) concluída em 15/12/2026** (versão 0.2.1, banco versão 3, sem migração). A auditoria completa e o plano em 11 fases estão no documento "Auditoria do PRISMA". Decisões de 15/12/2026: o app não pode ter custo nenhum; sincronização futura pelo Google Drive de cada pessoa; IA só pelo caminho "Copiar para sua IA" (sem chave de API). Próxima: fase 2 (modelo de dados com Áreas e Trilhas), que depende de confirmar o fim da regra "nada de login".
+**Fase 2 da auditoria (Áreas, trilhas e relacionamentos) concluída em 15/12/2026** (versão 0.3.0, banco versão 4). Antes dela, a fase 1 (cronômetro e estabilização) foi concluída no mesmo dia.
+
+Plano das fases (auditoria de 15/12/2026): 1 correções; 2 modelo de dados com áreas; 3 integração Academia, Quadro, Calendário e Cronômetro; 4 app para qualquer área; 5 Caderno; 6 contas, sincronização e IA sem custo; 7 Testes de Conhecimento; 8 Evolução, Discovery e Repertório; 9 Laboratório e Projetos; 10 Currículo; 11 refinamento.
+
+Decisões de 15/12/2026: custo zero; sincronização futura pelo Google Drive de cada pessoa, com login pela conta Google; IA só pelo caminho "Copiar para sua IA"; Minha Parede removida; biblioteca de Marketing como pacote opcional; Diário Visual vai virar um tipo de nota do Caderno (fase 5).
+
+**Próxima: fase 3** (Calendário, Quadro no menu principal, cronômetro a partir do calendário, Academia com menos abas).
 
 ## Etapa 1 — Análise e planejamento (concluída em 11/12/2026)
 
@@ -148,6 +154,29 @@ Versão digital do mural físico de seis cartolinas, dentro de Academia (aba "Ma
 - `npm run test:e2e`: 23 cenários × celular e desktop = 45 passando + 1 pulado. Novo: `tests/e2e/cronometro.spec.ts` (assunto do quadro no Início, pausa que sobrevive a recarregar, encerrar e fechar sem perder a sessão).
 - `npm run build` sem erros.
 
+## Fase 2 da auditoria — Áreas, trilhas e relacionamentos (concluída em 15/12/2026)
+
+### Feito e verificado
+- **Banco versão 4** (`src/database/migrations/index.ts`): tabela `areas`; índices `areaId` e `kind` em `courses`, `areaId` em `subjects`, `areaId`, `subjectId` e `parentId` em `studyTopics`.
+- **Conversão** (`src/database/migrations/v4.ts`, idempotente): cria uma área para cada nome usado nos assuntos (sem diferença de maiúsculas, acentos e espaços) e liga os assuntos; subtemas em texto viram assuntos filhos (`parentId`); conteúdos em texto das disciplinas viram assuntos (`subjectId`); os textos "Referências", "Exercícios" e "Projetos" do cartão vão para as anotações; formações antigas ficam como `formal`. Não muda o `updatedAt` dos registros existentes. A mesma conversão roda ao restaurar backups anteriores à versão 4.
+- **Cópia automática antes de atualizar** (`src/database/safetyCopy.ts`): antes de o Dexie abrir um banco de versão anterior, o app copia todas as tabelas (com mídias) para o banco `prisma-copia-seguranca`. Configurações > Backup mostra a cópia, com "Baixar como backup" (ZIP no formato normal, restaurável) e "Apagar cópia". "Excluir todos os dados" também apaga a cópia.
+- **Áreas** (`src/services/areas.ts`): nome único; renomear atualiza o nome copiado nos assuntos; área em uso não é excluída, só arquivada. O assunto guarda `areaId` (fonte da verdade) e `area` (nome, mantido pelo serviço para busca e exibição).
+- **Telas:** aba "Áreas e trilhas" (áreas + formações e trilhas), página da área (`/academia/area/:id`), formações com tipo formal ou trilha independente e área, disciplina com área e "Assuntos da disciplina" (viram assuntos do Mapa), página da disciplina com os assuntos, assunto com disciplina e subtemas como assuntos próprios (adicionar na página), filtro do quadro por área pelo endereço (`area=`).
+- **Minha Parede removida** (decisão da usuária). Nenhum assunto se perde. As preferências `studyMapWallSyncedAt` e `studyMapWallRemovals` deixaram de ser usadas.
+- **Pacotes de assuntos** (`STUDY_PACKS`, preferência `studyLibraryPacks`): Marketing e Publicidade é opcional, adicionado em Biblioteca > Pacotes de assuntos prontos. Instalações novas começam sem pacote; bancos atualizados da versão 3 continuam com ele.
+- **Backup:** tabela `areas` no ZIP; ao mesclar, áreas com o mesmo nome viram uma só (vale a local) e as referências são religadas.
+- Carreira e currículos mostram só formações acadêmicas (trilhas independentes ficam de fora).
+- Campos `ownerId` e `deletedAt` reservados no tipo `SyncFields` para a fase 6; ainda não usados.
+
+### Testes
+- `npm test`: 85 testes (13 novos em `tests/unit/areas-v4.test.ts`: migração 3→4 com dados, idempotência, pacotes, áreas sem nome duplicado, renomear, excluir só vazia, subtemas, restauração de backup da versão 3, mesclagem de áreas, cópia automática restaurável, banco nunca aberto).
+- `npm run test:e2e`: 24 cenários × celular e desktop = 47 passando + 1 pulado. Novo: `tests/e2e/areas.spec.ts`. Ajustados: academia (formação com tipo, assuntos da disciplina), mapa-estudos (pacote, subtemas, sem parede), Discovery (esperar a página do tema antes de ler o título).
+- `npm run build` sem erros.
+
+### Observações
+- Arrastar e soltar no quadro: em telas de 1280 × 720 as seis colunas pedem rolagem lateral, e o arraste automatizado não alcança a última coluna. O teste usa 1680 × 1050. Revisar a largura do quadro na fase 3.
+- O formulário de assunto ainda é longo (16 campos). Dividir em "essencial" e "detalhes" na fase 3.
+
 ## Decisões técnicas
 
 | Decisão | Motivo |
@@ -172,6 +201,10 @@ Versão digital do mural físico de seis cartolinas, dentro de Academia (aba "Ma
 | Histórico, diário e confirmação de domínio guardados dentro do assunto | Vão juntos no backup e na mesclagem, sem tabelas extras. |
 | "Dominado" só com as três confirmações de "Já aprendi" | Pedido explícito: não considerar aprendido só por mudar de coluna. |
 | Cor do post-it escolhida pela usuária (ou fixa por id), nunca pela área | A área é mostrada como etiqueta; a cor serve para casar com o post-it real. |
+| Assunto guarda `areaId` e uma cópia do nome da área | A área é a fonte da verdade; o nome copiado (mantido pelo serviço ao renomear) evita mudar dezenas de telas e buscas. |
+| Trilhas na mesma tabela das formações (`courses.kind`) | Mesmo formato (nome, situação, datas, área); evita tabela nova e migração de dados. |
+| Subtemas e conteúdos de disciplina como assuntos | Cada um tem etapa, sessões e anotações próprias, e nada fica cadastrado em dois lugares. |
+| Cópia de segurança em banco separado antes de atualizar | A atualização do IndexedDB já é atômica; a cópia protege contra uma conversão que funcione de um jeito indesejado. |
 | TypeScript 5.9 em vez do 7 | O 7 é a reescrita nativa recém-lançada; o 5.9 é o mais estável com todo o ecossistema atual. |
 
 ### Identidade visual

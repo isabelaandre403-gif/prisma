@@ -15,13 +15,11 @@ import { useMover } from './Mover'
 import { TopicCard } from './TopicCard'
 import { TopicFormSheet } from './TopicFormSheet'
 import { LibraryView } from './LibraryView'
-import { WallView } from './WallView'
-import { useStudyAreas } from './hooks'
+import { useStudyAreas, useSubtopicCounts } from './hooks'
 
 const VIEWS = [
   { value: 'quadro', label: 'Quadro' },
   { value: 'biblioteca', label: 'Biblioteca' },
-  { value: 'parede', label: 'Minha Parede' },
 ] as const
 type View = (typeof VIEWS)[number]['value']
 
@@ -44,7 +42,7 @@ function sortCards(a: StudyTopic, b: StudyTopic) {
   return pa - pb || (b.stageAt ?? b.updatedAt).localeCompare(a.stageAt ?? a.updatedAt)
 }
 
-/** Mapa de Estudos: quadro das seis etapas, biblioteca de assuntos e a parede. */
+/** Mapa de Estudos: quadro das seis etapas e biblioteca de assuntos. */
 export function MapaTab() {
   const toast = useToast()
   const [params, setParams] = useSearchParams()
@@ -62,10 +60,11 @@ export function MapaTab() {
 
   const [ready, setReady] = useState(false)
   const [query, setQuery] = useState('')
-  const [area, setArea] = useState('')
+  const [area, setArea] = useState(() => params.get('area') ?? '')
   const [creating, setCreating] = useState<{ stage?: StudyStage } | null>(null)
   const areas = useStudyAreas()
   const mover = useMover()
+  const subtopicCounts = useSubtopicCounts()
 
   useEffect(() => {
     syncStudyLibrary()
@@ -105,19 +104,17 @@ export function MapaTab() {
         </div>
       </div>
 
-      {view !== 'parede' && <Progress topics={onBoard} />}
+      <Progress topics={onBoard} />
 
-      {view !== 'parede' && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_16rem]">
-          <SearchInput label="Buscar assunto ou palavra-chave" value={query} onChange={setQuery} />
-          <Select aria-label="Área de conhecimento" value={area} onChange={(e) => setArea(e.target.value)}>
-            <option value="">Todas as áreas</option>
-            {areas.map((a) => (
-              <option key={a}>{a}</option>
-            ))}
-          </Select>
-        </div>
-      )}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_16rem]">
+        <SearchInput label="Buscar assunto ou palavra-chave" value={query} onChange={setQuery} />
+        <Select aria-label="Área de conhecimento" value={area} onChange={(e) => setArea(e.target.value)}>
+          <option value="">Todas as áreas</option>
+          {areas.map((a) => (
+            <option key={a}>{a}</option>
+          ))}
+        </Select>
+      </div>
 
       {view === 'quadro' && (
         <Board
@@ -130,10 +127,10 @@ export function MapaTab() {
           onOpenMover={mover.open}
           onAdd={(stage) => setCreating({ stage })}
           onOpenLibrary={() => setParam('vista', 'biblioteca')}
+          subtopicCounts={subtopicCounts}
         />
       )}
-      {view === 'biblioteca' && <LibraryView topics={filtered} total={topics.length} onOpenMover={mover.open} />}
-      {view === 'parede' && <WallView topics={topics} />}
+      {view === 'biblioteca' && <LibraryView topics={filtered} onOpenMover={mover.open} subtopicCounts={subtopicCounts} />}
 
       {mover.sheet}
       <TopicFormSheet open={creating !== null} onClose={() => setCreating(null)} defaultStage={creating?.stage} openAfterCreate={false} />
@@ -184,6 +181,7 @@ interface BoardProps {
   onOpenMover: (topic: StudyTopic) => void
   onAdd: (stage: StudyStage) => void
   onOpenLibrary: () => void
+  subtopicCounts: Map<string, number>
 }
 
 function Board(props: BoardProps) {
@@ -204,7 +202,7 @@ function Board(props: BoardProps) {
           <button className="font-medium text-accent underline-offset-2 hover:underline" onClick={props.onOpenLibrary}>
             Biblioteca
           </button>{' '}
-          já tem os assuntos de Marketing, Branding, Publicidade e outras áreas para você escolher.
+          guarda todos os seus assuntos fora do quadro e oferece pacotes de assuntos prontos.
         </p>
       )}
     </>
@@ -212,7 +210,7 @@ function Board(props: BoardProps) {
 }
 
 /** Computador: as seis colunas lado a lado, com arrastar e soltar. */
-function DesktopBoard({ byStage, onMove, onOpenMover, onAdd, topics }: BoardProps & { byStage: (s: StudyStage) => StudyTopic[] }) {
+function DesktopBoard({ byStage, onMove, onOpenMover, onAdd, topics, subtopicCounts }: BoardProps & { byStage: (s: StudyStage) => StudyTopic[] }) {
   const [over, setOver] = useState<StudyStage | null>(null)
   return (
     <div className="-mx-2 overflow-x-auto px-2 pb-2">
@@ -251,7 +249,7 @@ function DesktopBoard({ byStage, onMove, onOpenMover, onAdd, topics }: BoardProp
               </header>
               <div className="flex max-h-[calc(100dvh-24rem)] min-h-24 flex-col gap-2 overflow-y-auto">
                 {cards.map((t) => (
-                  <TopicCard key={t.id} topic={t} draggable onMove={() => onOpenMover(t)} />
+                  <TopicCard key={t.id} topic={t} draggable onMove={() => onOpenMover(t)} subtopics={subtopicCounts.get(t.id)} />
                 ))}
                 {cards.length === 0 && <p className="rounded-md border border-dashed border-line px-3 py-6 text-center text-xs text-muted">Arraste um cartão para cá</p>}
               </div>
@@ -264,7 +262,7 @@ function DesktopBoard({ byStage, onMove, onOpenMover, onAdd, topics }: BoardProp
 }
 
 /** Celular: uma etapa por vez, com as etapas em faixa rolável e setas. */
-function MobileBoard({ byStage, selected, onSelect, onOpenMover, onAdd }: BoardProps & { byStage: (s: StudyStage) => StudyTopic[] }) {
+function MobileBoard({ byStage, selected, onSelect, onOpenMover, onAdd, subtopicCounts }: BoardProps & { byStage: (s: StudyStage) => StudyTopic[] }) {
   const info = STAGE_BY_VALUE[selected]
   const index = info.number - 1
   const cards = byStage(selected)
@@ -303,7 +301,7 @@ function MobileBoard({ byStage, selected, onSelect, onOpenMover, onAdd }: BoardP
       </div>
       <div className="flex flex-col gap-2">
         {cards.map((t) => (
-          <TopicCard key={t.id} topic={t} onMove={() => onOpenMover(t)} />
+          <TopicCard key={t.id} topic={t} onMove={() => onOpenMover(t)} subtopics={subtopicCounts.get(t.id)} />
         ))}
         {cards.length === 0 && <p className="rounded-md border border-dashed border-line px-4 py-8 text-center text-sm text-muted">Nenhum assunto nesta etapa.</p>}
       </div>

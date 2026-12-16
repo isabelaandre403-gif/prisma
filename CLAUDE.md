@@ -2,12 +2,15 @@
 
 Leia antes de qualquer tarefa:
 
-1. `docs/especificacao.md`: a especificação completa do produto. A seção 20 define a forma de trabalho.
+1. `docs/especificacao.md`: a especificação original do produto. A seção 20 define a forma de trabalho. Onde ela conflitar com as regras abaixo (feita para uma pessoa, de Marketing, sem login), valem as regras abaixo e o plano da auditoria de 15/12/2026 (resumido no DEVELOPMENT.md).
 2. `DEVELOPMENT.md`: etapa atual, o que está feito, decisões técnicas e próximos passos. Atualize ao fim de cada etapa.
 
 ## Regras do projeto
 
-- Local-first: nada de login, backend, nuvem, sincronização ou chamadas a APIs externas para o funcionamento básico.
+- Custo zero (decisão de 15/12/2026): o app não pode gerar custo nenhum. Nada de serviço pago, servidor próprio ou chave de API.
+- Local-first: tudo funciona offline no aparelho. A sincronização entre aparelhos (fase 6) será pelo Google Drive de cada pessoa, com login pela conta Google; até lá, não há login nem nuvem.
+- IA só pelo caminho "Copiar para sua IA": o app monta o pedido, a pessoa cola na IA que já usa e traz a resposta de volta. Sem chave de API no app.
+- O PRISMA serve para qualquer área de conhecimento. Conteúdo pronto de uma área (como o de Marketing) é pacote opcional, nunca padrão.
 - Nunca invente dados profissionais (clientes, resultados, métricas, experiências, prêmios). Campo sem informação fica vazio ou marcado como hipótese/esperado.
 - Não use dados de exemplo como se fossem da usuária. Conteúdo da biblioteca (temas do Discovery, exercícios) fica em `src/data/` e é identificado como `origin: 'biblioteca'`.
 - Trabalhe por etapas. Não declare pronto o que só existe visualmente.

@@ -1,26 +1,40 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeftRight, Plus } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { ArrowLeftRight, PackagePlus, Plus } from 'lucide-react'
 import type { StudyTopic } from '@/types/entities'
-import { STUDY_LIBRARY } from '@/data/study-map'
+import { STUDY_LIBRARY, STUDY_PACKS } from '@/data/study-map'
+import { settingsRepository } from '@/database/repositories'
 import { Badge, FilterChips } from '@/components/ui/Collection'
 import { Button } from '@/components/ui/Button'
-import { isMastered, postItTitle, stageLabel, STAGE_BY_VALUE } from '@/services/studyMap'
+import { useToast } from '@/components/feedback/ToastProvider'
+import { enableStudyPack, isMastered, postItTitle, stageLabel, STAGE_BY_VALUE } from '@/services/studyMap'
 
 type Show = 'todos' | 'fora' | 'quadro'
 
 /**
- * Biblioteca permanente: todos os assuntos, da biblioteca inicial e próprios,
- * agrupados por área. Daqui a usuária leva assuntos para o quadro.
+ * Biblioteca permanente: todos os assuntos (próprios e de pacotes prontos),
+ * agrupados por área. Subtemas aparecem dentro da página do assunto.
+ * Daqui a usuária leva assuntos para o quadro.
  */
-export function LibraryView({ topics, total, onOpenMover }: { topics: StudyTopic[]; total: number; onOpenMover: (t: StudyTopic) => void }) {
+export function LibraryView({
+  topics: all,
+  onOpenMover,
+  subtopicCounts,
+}: {
+  topics: StudyTopic[]
+  onOpenMover: (t: StudyTopic) => void
+  subtopicCounts: Map<string, number>
+}) {
   const [show, setShow] = useState<Show>('todos')
+  const topics = all.filter((t) => !t.parentId)
+  const total = topics.length
   const visible = topics.filter((t) => show === 'todos' || (show === 'quadro' ? t.stage : !t.stage))
 
   const groups = useMemo(() => {
     const letters = new Map(STUDY_LIBRARY.map((a) => [a.name, a.letter]))
     const map = new Map<string, StudyTopic[]>()
-    for (const t of visible) map.set(t.area, [...(map.get(t.area) ?? []), t])
+    for (const t of visible) map.set(t.area || 'Sem área', [...(map.get(t.area || 'Sem área') ?? []), t])
     return [...map.entries()]
       .map(([area, items]) => ({ area, letter: letters.get(area), items: items.sort((a, b) => a.title.localeCompare(b.title, 'pt-BR')) }))
       .sort((a, b) => (a.letter ?? 'ZZ').localeCompare(b.letter ?? 'ZZ') || a.area.localeCompare(b.area, 'pt-BR'))
@@ -41,6 +55,7 @@ export function LibraryView({ topics, total, onOpenMover }: { topics: StudyTopic
       <p className="text-sm text-muted">
         {visible.length === total ? `${total} assuntos na biblioteca.` : `${visible.length} de ${total} assuntos.`} Nada aqui tem ordem obrigatória: escolha o que levar para o quadro.
       </p>
+      <Packs />
       {groups.length === 0 && <p className="text-muted">Nenhum assunto encontrado.</p>}
       {groups.map((g) => (
         <section key={g.area} aria-labelledby={`area-${g.area}`}>
@@ -54,7 +69,11 @@ export function LibraryView({ topics, total, onOpenMover }: { topics: StudyTopic
               <li key={t.id} className="flex items-center gap-2">
                 <Link to={`/academia/mapa/${t.id}`} className="min-w-0 flex-1 py-3 hover:text-accent">
                   <span className="block">{t.title}</span>
-                  {postItTitle(t) !== t.title && <span className="block text-sm text-muted">Post-it: {postItTitle(t)}</span>}
+                  {(postItTitle(t) !== t.title || subtopicCounts.get(t.id)) && (
+                    <span className="block text-sm text-muted">
+                      {[postItTitle(t) !== t.title ? `Cartão: ${postItTitle(t)}` : null, subtopicCounts.get(t.id) ? `${subtopicCounts.get(t.id)} subtemas` : null].filter(Boolean).join(' · ')}
+                    </span>
+                  )}
                 </Link>
                 {isMastered(t.mastery) && <Badge tone="ok">Dominado</Badge>}
                 {t.stage ? (
@@ -74,5 +93,50 @@ export function LibraryView({ topics, total, onOpenMover }: { topics: StudyTopic
         </section>
       ))}
     </div>
+  )
+}
+
+/** Pacotes de assuntos prontos que a pessoa ainda não adicionou. */
+function Packs() {
+  const toast = useToast()
+  const [busy, setBusy] = useState<string | null>(null)
+  const active = useLiveQuery(() => settingsRepository.get('studyLibraryPacks'), [])
+  if (!active) return null
+  const available = STUDY_PACKS.filter((p) => !active.includes(p.id))
+  if (!available.length) return null
+  return (
+    <section aria-label="Pacotes de assuntos prontos" className="rounded-lg border border-dashed border-line p-4">
+      <h3 className="font-medium">Pacotes de assuntos prontos</h3>
+      <p className="text-sm text-muted">Opcionais. Os assuntos entram na biblioteca, fora do quadro, e você escolhe quais estudar.</p>
+      <ul className="mt-3 flex flex-col gap-3">
+        {available.map((p) => (
+          <li key={p.id} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="flex-1">
+              <p className="font-medium">{p.name}</p>
+              <p className="text-sm text-muted">{p.description}</p>
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<PackagePlus />}
+              loading={busy === p.id}
+              onClick={async () => {
+                setBusy(p.id)
+                try {
+                  await enableStudyPack(p.id)
+                  toast.show({ message: `Pacote "${p.name}" adicionado à biblioteca.` })
+                } catch {
+                  toast.show({ tone: 'erro', message: 'Não foi possível adicionar o pacote.' })
+                } finally {
+                  setBusy(null)
+                }
+              }}
+            >
+              Adicionar pacote
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

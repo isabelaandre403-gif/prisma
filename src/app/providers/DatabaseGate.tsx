@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { db } from '@/database/db'
+import { snapshotBeforeUpgrade } from '@/database/safetyCopy'
 import { describeDatabaseError } from '@/database/errors'
 import { settingsRepository } from '@/database/repositories'
 import { getPersistenceState, getStorageInfo, requestPersistence, formatBytes } from '@/services/storage'
@@ -21,7 +22,18 @@ export function DatabaseGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true
 
-    db.open()
+    // Antes de uma atualização do banco, guarda uma cópia dos dados como estavam.
+    snapshotBeforeUpgrade()
+      .then((copy) => {
+        if (copy === 'feita') {
+          toast.show({
+            tone: 'info',
+            message: 'O PRISMA foi atualizado. Uma cópia dos seus dados de antes da atualização está em Configurações.',
+            duration: 10000,
+          })
+        }
+        return db.open()
+      })
       .then(() => active && setState({ status: 'pronto' }))
       .catch((error: unknown) => {
         console.error('[PRISMA] Banco local não abriu:', error)

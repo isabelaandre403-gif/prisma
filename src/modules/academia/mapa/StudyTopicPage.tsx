@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeftRight, ExternalLink, FlaskConical, Layers, Pencil, Plus, Trash2 } from 'lucide-react'
 import { db } from '@/database/db'
 import { repositories } from '@/database/repositories'
 import type { AcademicTask, CreativeExercise, ProjectNature, StudyLogKind, StudySession, StudyTopic } from '@/types/entities'
 import { DIFFICULTY_LABEL } from '@/data/exercises'
-import { BackLink, Badge, BulletList, TextBlock } from '@/components/ui/Collection'
+import { BackLink, Badge, TextBlock } from '@/components/ui/Collection'
 import { Button } from '@/components/ui/Button'
 import { Field, Input, TextArea } from '@/components/ui/Field'
 import { Sheet } from '@/components/ui/Sheet'
@@ -18,6 +18,7 @@ import { useToast } from '@/components/feedback/ToastProvider'
 import { useDeleteAction } from '@/hooks/useDeleteAction'
 import {
   addLogEntry,
+  addSubtopic,
   createChallengeFromTopic,
   createProjectFromTopic,
   deleteStudyTopic,
@@ -62,8 +63,21 @@ export function StudyTopicPage() {
   const data = useLiveQuery(async () => {
     const topic = await db.studyTopics.get(id)
     if (!topic) return { topic: null }
-    const [sessions, tasks] = await Promise.all([db.studySessions.where('studyTopicId').equals(id).toArray(), db.academicTasks.where('studyTopicId').equals(id).toArray()])
-    return { topic, sessions: sessions.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)), tasks }
+    const [sessions, tasks, children, parent, subject] = await Promise.all([
+      db.studySessions.where('studyTopicId').equals(id).toArray(),
+      db.academicTasks.where('studyTopicId').equals(id).toArray(),
+      db.studyTopics.where('parentId').equals(id).toArray(),
+      topic.parentId ? db.studyTopics.get(topic.parentId) : undefined,
+      topic.subjectId ? db.subjects.get(topic.subjectId) : undefined,
+    ])
+    return {
+      topic,
+      sessions: sessions.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
+      tasks,
+      children: children.sort((a, b) => a.title.localeCompare(b.title, 'pt-BR')),
+      parent,
+      subject,
+    }
   }, [id])
 
   useEffect(() => {
@@ -72,25 +86,31 @@ export function StudyTopicPage() {
 
   if (!data) return null
   if (!data.topic) return <NotFoundPage />
-  const { topic, sessions = [], tasks = [] } = data
+  const { topic, sessions = [], tasks = [], children = [], parent, subject } = data
   const minutes = sessions.reduce((a, s) => a + s.minutes, 0)
   const short = postItTitle(topic)
 
   return (
     <article>
-      <BackLink to="/academia?aba=mapa" label="Mapa de Estudos" />
+      {parent ? <BackLink to={`/academia/mapa/${parent.id}`} label={parent.title} /> : <BackLink to="/academia?aba=mapa" label="Mapa de Estudos" />}
 
       <div className="flex flex-wrap items-center gap-2">
-        <AreaTag area={topic.area} />
-        {topic.origin === 'biblioteca' && <Badge>Biblioteca inicial</Badge>}
+        {topic.area && <AreaTag area={topic.area} />}
+        {subject && (
+          <Link to={`/academia/disciplina/${subject.id}`} className="rounded-md border border-line px-2 py-0.5 text-xs leading-snug text-muted hover:text-accent">
+            Disciplina: {subject.name}
+          </Link>
+        )}
+        {topic.origin === 'biblioteca' && <Badge>Pacote de assuntos</Badge>}
         {topic.level && <Badge>{DIFFICULTY_LABEL[topic.level]}</Badge>}
         {topic.priority && <Badge tone={topic.priority === 'alta' ? 'luz' : 'neutro'}>Prioridade {PRIORITY_LABEL[topic.priority].toLowerCase()}</Badge>}
         {isMastered(topic.mastery) && <Badge tone="ok">Dominado</Badge>}
       </div>
       <h1 className="mt-3 font-display text-2xl font-normal tracking-[-0.01em] lg:text-3xl">{topic.title}</h1>
+      {parent && <p className="mt-1 text-sm text-muted">Subtema de {parent.title}</p>}
       <p className="mt-2 flex items-center gap-2 text-sm text-muted">
         <span aria-hidden className={cx('inline-block size-3.5 rounded-sm', POSTIT_SOLID[postItColor(topic)])} />
-        Post-it: <span className="text-ink">{short}</span>
+        Cartão: <span className="text-ink">{short}</span>
       </p>
 
       <div className="mt-5 flex flex-col gap-3 rounded-lg bg-surface p-4 sm:flex-row sm:items-center">
@@ -118,26 +138,9 @@ export function StudyTopicPage() {
 
       <div className="mt-6 flex max-w-[68ch] flex-col">
         <TextBlock label="Descrição">{topic.description}</TextBlock>
-        {topic.subtopics.length > 0 && (
-          <div className="py-3">
-            <h3 className="text-sm font-medium text-muted">Subtemas</h3>
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {topic.subtopics.map((s) => (
-                <li key={s} className="rounded-full border border-line px-3 py-1 text-sm">
-                  {s}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
         <TextBlock label="O que desejo aprender">{topic.goals}</TextBlock>
         <TextBlock label="Dúvidas que tenho">{topic.doubts}</TextBlock>
         <TextBlock label="Anotações pessoais">{topic.notes}</TextBlock>
-        {topic.references?.length ? (
-          <TextBlock label="Referências e materiais de estudo">
-            <BulletList items={topic.references} />
-          </TextBlock>
-        ) : null}
         {topic.links?.length ? (
           <TextBlock label="Links de cursos, artigos e vídeos">
             <ul className="flex flex-col gap-1.5">
@@ -155,20 +158,12 @@ export function StudyTopicPage() {
             </ul>
           </TextBlock>
         ) : null}
-        {topic.exercises?.length ? (
-          <TextBlock label="Exercícios relacionados">
-            <BulletList items={topic.exercises} />
-          </TextBlock>
-        ) : null}
-        {topic.projects?.length ? (
-          <TextBlock label="Projetos relacionados">
-            <BulletList items={topic.projects} />
-          </TextBlock>
-        ) : null}
-        {!topic.description && !topic.subtopics.length && !topic.goals && !topic.doubts && !topic.notes && (
-          <p className="py-3 text-sm text-muted">Ainda sem descrição, subtemas ou anotações. Use "Editar" para preencher o que quiser.</p>
+        {!topic.description && !topic.goals && !topic.doubts && !topic.notes && (
+          <p className="py-3 text-sm text-muted">Ainda sem descrição ou anotações. Use "Editar" para preencher o que quiser.</p>
         )}
       </div>
+
+      <SubtopicsSection topic={topic} subtopics={children} />
 
       <StudyLogSection topic={topic} />
 
@@ -473,3 +468,52 @@ function ProjectSheet({ open, onClose, topic, onCreated }: { open: boolean; onCl
   )
 }
 
+
+/** Subtemas: cada um é um assunto próprio, com etapa, sessões e anotações. */
+function SubtopicsSection({ topic, subtopics }: { topic: StudyTopic; subtopics: StudyTopic[] }) {
+  const toast = useToast()
+  const [title, setTitle] = useState('')
+  const [saving, setSaving] = useState(false)
+  const add = async () => {
+    if (!title.trim()) return
+    setSaving(true)
+    try {
+      await addSubtopic(topic.id, title)
+      setTitle('')
+      toast.show({ message: 'Subtema adicionado.' })
+    } catch {
+      toast.show({ tone: 'erro', message: 'Não foi possível adicionar o subtema.' })
+    } finally {
+      setSaving(false)
+    }
+  }
+  return (
+    <Section title="Subtemas" aside={subtopics.length ? <span className="text-sm text-muted">{subtopics.length}</span> : undefined}>
+      {subtopics.length > 0 && (
+        <ul className="mb-3 flex flex-col divide-y divide-line border-y border-line">
+          {subtopics.map((s) => (
+            <li key={s.id}>
+              <Link to={`/academia/mapa/${s.id}`} className="flex items-center gap-3 py-3 hover:text-accent">
+                <span className="min-w-0 flex-1">{s.title}</span>
+                <span className="text-sm text-muted">{s.stage ? stageLabel(s.stage) : 'Fora do quadro'}</span>
+                {isMastered(s.mastery) && <Badge tone="ok">Dominado</Badge>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void add()
+        }}
+      >
+        <Input aria-label="Novo subtema" placeholder="Novo subtema" value={title} onChange={(e) => setTitle(e.target.value)} className="flex-1" />
+        <Button type="submit" variant="secondary" icon={<Plus />} loading={saving} disabled={!title.trim()}>
+          Adicionar subtema
+        </Button>
+      </form>
+    </Section>
+  )
+}

@@ -204,7 +204,7 @@ function EducationTab() {
   const [form, setForm] = useState<{ record?: Certification } | null>(null)
   const remove = useDeleteAction()
   const data = useLiveQuery(async () => {
-    const [courses, institutions, certs] = await Promise.all([db.courses.toArray(), db.institutions.toArray(), db.certifications.toArray()])
+    const [courses, institutions, certs] = await Promise.all([db.courses.filter((c) => c.kind !== 'independente').toArray(), db.institutions.toArray(), db.certifications.toArray()])
     return { courses, inst: new Map(institutions.map((i) => [i.id, i.name])), certs: certs.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')) }
   }, [])
   if (!data) return null

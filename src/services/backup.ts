@@ -2,6 +2,8 @@ import JSZip from 'jszip'
 import { z } from 'zod'
 import { CONTENT_TABLES, db as defaultDb, type PrismaDB } from '@/database/db'
 import { CURRENT_SCHEMA_VERSION } from '@/database/migrations'
+import { nameKey, normalizeToV4 } from '@/database/migrations/v4'
+import { deleteSafetyCopy, readSafetyCopy } from '@/database/safetyCopy'
 import { DatabaseError, describeDatabaseError } from '@/database/errors'
 import type { Id, MediaAsset, Setting } from '@/types/entities'
 import { readTimer, writeTimer, type RunningTimer } from './studyTimer'
@@ -113,10 +115,6 @@ export interface ExportProgress {
 }
 
 export async function exportBackup(database: PrismaDB = defaultDb, onProgress?: (p: ExportProgress) => void): Promise<{ blob: Blob; manifest: BackupManifest }> {
-  const zip = new JSZip()
-  const tables: BackupManifest['tables'] = {}
-  const media: BackupManifest['media'] = []
-
   let records: Record<string, unknown[]>
   let settings: Setting[]
   try {
@@ -129,6 +127,33 @@ export async function exportBackup(database: PrismaDB = defaultDb, onProgress?: 
   } catch (error) {
     throw new DatabaseError(describeDatabaseError(error, 'ler'), error)
   }
+  // O cronômetro em andamento fica fora do banco (no armazenamento local); vai junto no backup.
+  const running = readTimer()
+  if (running) settings = [...settings, { key: RUNNING_TIMER_SETTING, value: running, updatedAt: new Date().toISOString() }]
+  return buildBackupZip({ records, settings, schemaVersion: CURRENT_SCHEMA_VERSION, onProgress })
+}
+
+/**
+ * Monta o ZIP no formato de backup a partir de registros já lidos.
+ * Usado pela exportação e pela cópia automática feita antes de atualizar o banco
+ * (que pode ser de uma versão anterior: `schemaVersion` diz qual).
+ */
+export async function buildBackupZip({
+  records: input,
+  settings,
+  schemaVersion,
+  onProgress,
+}: {
+  records: Record<string, unknown[]>
+  settings: Setting[]
+  schemaVersion: number
+  onProgress?: (p: ExportProgress) => void
+}): Promise<{ blob: Blob; manifest: BackupManifest }> {
+  const zip = new JSZip()
+  const tables: BackupManifest['tables'] = {}
+  const media: BackupManifest['media'] = []
+  const records: Record<string, unknown[]> = {}
+  for (const name of CONTENT_TABLES) records[name] = input[name] ?? []
 
   onProgress?.({ stage: 'lendo', percent: 10 })
 
@@ -152,9 +177,6 @@ export async function exportBackup(database: PrismaDB = defaultDb, onProgress?: 
     zip.file(file, bytes)
     tables[name] = { file, count: records[name]!.length, sha256: await sha256(bytes) }
   }
-  // O cronômetro em andamento fica fora do banco (no armazenamento local); vai junto no backup.
-  const running = readTimer()
-  if (running) settings = [...settings, { key: RUNNING_TIMER_SETTING, value: running, updatedAt: new Date().toISOString() }]
   const settingsBytes = encoder.encode(JSON.stringify(settings, null, 1))
   zip.file('configuracoes.json', settingsBytes)
 
@@ -162,7 +184,7 @@ export async function exportBackup(database: PrismaDB = defaultDb, onProgress?: 
     format: BACKUP_FORMAT,
     formatVersion: BACKUP_FORMAT_VERSION,
     appVersion: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'desconhecida',
-    schemaVersion: CURRENT_SCHEMA_VERSION,
+    schemaVersion,
     exportedAt: new Date().toISOString(),
     tables,
     settings: { file: 'configuracoes.json', sha256: await sha256(settingsBytes) },
@@ -289,6 +311,7 @@ export function summarize(parsed: ParsedBackup) {
   const libraryCount = (t: string) => (parsed.records[t] ?? []).filter((r) => r.origin === 'propria').length
   return [
     { label: 'Academia', count: ['institutions', 'courses', 'subjects', 'academicTasks', 'studyPlans', 'studySessions', 'exams'].reduce((a, t) => a + c(t), 0) },
+    { label: 'Áreas de interesse', count: c('areas') },
     { label: 'Mapa de Estudos (assuntos no quadro e próprios)', count: (parsed.records.studyTopics ?? []).filter((r) => r.stage || r.origin === 'propria').length },
     { label: 'Discovery (anotações e temas próprios)', count: c('discoveryNotes') + libraryCount('discoveryTopics') },
     { label: 'Laboratório (respostas e exercícios próprios)', count: c('exerciseAttempts') + libraryCount('creativeExercises') },
@@ -307,6 +330,9 @@ export type RestoreMode = 'substituir' | 'mesclar'
 
 /** Campos que guardam ids de temas e exercícios da biblioteca. */
 const REFERENCES_TO_LIBRARY: Record<string, string[]> = {
+  studyTopics: ['parentId', 'areaId'],
+  subjects: ['areaId'],
+  courses: ['areaId'],
   studySessions: ['studyTopicId'],
   academicTasks: ['studyTopicId'],
   discoverySessions: ['topicId'],
@@ -327,6 +353,17 @@ export async function restoreBackup(backup: ParsedBackup, mode: RestoreMode, dat
   // O cronômetro do backup não vai para o banco: volta para o armazenamento local depois.
   const timerRow = backup.settings.find((x) => x.key === RUNNING_TIMER_SETTING)
   const parsed: ParsedBackup = { ...backup, settings: backup.settings.filter((x) => x.key !== RUNNING_TIMER_SETTING) }
+  /**
+   * Backups de versões anteriores à 4 recebem a mesma conversão da migração
+   * (áreas, subtemas e conteúdos como assuntos). A conversão é idempotente.
+   */
+  const afterRestore = async () => {
+    await normalizeToV4((name) => database.table(name))
+    const hadLibrary = (backup.records.studyTopics ?? []).some((r) => r.origin === 'biblioteca')
+    if (hadLibrary && backup.manifest.schemaVersion < 4 && !(await database.settings.get('studyLibraryPacks'))) {
+      await database.settings.put({ key: 'studyLibraryPacks', value: ['marketing'], updatedAt: new Date().toISOString() })
+    }
+  }
   try {
     await database.transaction('rw', tables, async () => {
       // Recoloca os arquivos de mídia dentro dos registros.
@@ -338,6 +375,7 @@ export async function restoreBackup(backup: ParsedBackup, mode: RestoreMode, dat
         await database.settings.clear()
         for (const name of CONTENT_TABLES) if (records[name]?.length) await database.table(name).bulkAdd(records[name]!)
         if (parsed.settings.length) await database.settings.bulkPut(parsed.settings)
+        await afterRestore()
         return
       }
 
@@ -371,6 +409,19 @@ export async function restoreBackup(backup: ParsedBackup, mode: RestoreMode, dat
           return { ...r, id: mine.id }
         })
       }
+      // Áreas com o mesmo nome nos dois aparelhos viram uma só (vale a local).
+      {
+        const local = await database.areas.toArray()
+        const byKey = new Map(local.map((a) => [nameKey(a.name), a.id]))
+        records.areas = (records.areas ?? []).filter((r) => {
+          const localId = byKey.get(nameKey(String(r.name ?? '')))
+          if (localId && localId !== r.id) {
+            remap.set(r.id as Id, localId)
+            return false
+          }
+          return true
+        })
+      }
       const fix = (id: unknown) => (typeof id === 'string' && remap.has(id) ? remap.get(id)! : id)
       for (const [name, fields] of Object.entries(REFERENCES_TO_LIBRARY)) {
         records[name] = (records[name] ?? []).map((r) => {
@@ -394,6 +445,7 @@ export async function restoreBackup(backup: ParsedBackup, mode: RestoreMode, dat
       }
       // Preferências atuais têm prioridade; só entram as que faltam.
       for (const s of parsed.settings) if (!(await database.settings.get(s.key))) await database.settings.put(s)
+      await afterRestore()
     })
   } catch (error) {
     throw new DatabaseError(describeDatabaseError(error, 'salvar'), error)
@@ -431,4 +483,15 @@ export async function deleteAllData(database: PrismaDB = defaultDb): Promise<voi
   } catch {
     // Sem localStorage, não há o que limpar.
   }
+  // A cópia automática de antes da última atualização também é dado pessoal.
+  await deleteSafetyCopy().catch(() => undefined)
+}
+
+/* ------------------------------------------- Cópia automática antes de atualizar */
+
+/** Monta um backup (ZIP restaurável) a partir da cópia feita antes da última atualização do banco. */
+export async function safetyCopyToZip(): Promise<{ blob: Blob; manifest: BackupManifest } | null> {
+  const copy = await readSafetyCopy()
+  if (!copy) return null
+  return buildBackupZip({ records: copy.tables, settings: (copy.tables.settings ?? []) as Setting[], schemaVersion: copy.fromVersion })
 }
